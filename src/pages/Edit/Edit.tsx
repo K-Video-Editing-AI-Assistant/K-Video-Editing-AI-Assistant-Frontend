@@ -143,8 +143,8 @@ function Edit() {
       currentStep={5}
       title='합치기 전에 확인하세요'
       leftAction={
-        <Button variant='secondary' disabled={isGenerating} onClick={() => navigate('/segments')}>
-          구간 다시 선택
+        <Button variant='secondary' disabled={isGenerating} onClick={() => navigate('/request')}>
+          장면 다시 찾기
         </Button>
       }
       rightAction={
@@ -174,7 +174,7 @@ function Edit() {
             />
           ) : (
             <p className='rounded-2xl border border-line bg-surface p-8 text-center text-muted'>
-              합칠 구간이 없어요. 구간 다시 선택으로 돌아가 주세요.
+              합칠 구간이 없어요. 장면 다시 찾기으로 돌아가 주세요.
             </p>
           )}
           {subtitleError && (

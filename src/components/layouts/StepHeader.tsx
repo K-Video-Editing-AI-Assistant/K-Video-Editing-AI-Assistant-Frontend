@@ -1,7 +1,12 @@
 import Step from '@/components/layouts/Step';
 
-// Step names in order. The number is the position in this list (1 to 6).
-const STEPS = ['업로드', '분석', '장면 찾기', '구간 선택', '편집', '다운로드'];
+const STEPS = [
+  { number: 1, label: '업로드' },
+  { number: 2, label: '분석' },
+  { number: 3, label: '장면 찾기' },
+  { number: 5, label: '편집' },
+  { number: 6, label: '다운로드' },
+];
 
 type StepHeaderProps = {
   currentStep: number; // 1 to 6
@@ -18,14 +23,11 @@ function StepHeader({ currentStep }: StepHeaderProps) {
   return (
     <header className='flex h-22 items-center justify-center border-b border-line'>
       <ol className='flex gap-2'>
-        {STEPS.map((label, index) => {
-          const number = index + 1;
-          return (
-            <li key={label}>
-              <Step number={number} label={label} status={getStatus(number, currentStep)} />
-            </li>
-          );
-        })}
+        {STEPS.map(({ number, label }) => (
+          <li key={number}>
+            <Step number={number} label={label} status={getStatus(number, currentStep)} />
+          </li>
+        ))}
       </ol>
     </header>
   );

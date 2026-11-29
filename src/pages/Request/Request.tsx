@@ -51,8 +51,15 @@ function Request() {
     try {
       const result = await createRecommendation(videoId, query, seconds, controller.current.signal);
       if (controller.current.signal.aborted) return;
-      useSegmentStore.getState().setRecommendation(result);
-      navigate('/segments');
+      if (result.clips.length === 0) {
+        setError('요청에 맞는 구간이 없어요. 장면 설명을 바꿔 다시 시도해 주세요.');
+        return;
+      }
+      const segmentStore = useSegmentStore.getState();
+      segmentStore.setRecommendation(result);
+      segmentStore.selectAll();
+      segmentStore.startEdit();
+      navigate('/edit');
     } catch (cause) {
       if (!controller.current.signal.aborted) setError(errorMessage(cause));
     } finally {
