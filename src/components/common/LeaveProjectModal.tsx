@@ -14,16 +14,16 @@ function LeaveProjectModal({ onCancel, onConfirm }: LeaveProjectModalProps) {
       onClose={onCancel}
       footer={
         <>
-          <Button variant='secondary' onClick={onCancel}>
+          <Button variant='secondary' className='sm:w-40 sm:px-0' onClick={onCancel}>
             계속 편집
           </Button>
-          <Button variant='danger' onClick={onConfirm}>
+          <Button variant='danger' className='sm:w-50 sm:px-0' onClick={onConfirm}>
             나가기
           </Button>
         </>
       }
     >
-      <p className='text-lg text-muted'>편집 중인 내용이 사라질 수 있어요.</p>
+      <p className='text-section text-muted'>편집 중인 내용이 사라질 수 있어요.</p>
     </Modal>
   );
 }
