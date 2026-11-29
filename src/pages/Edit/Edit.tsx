@@ -1,4 +1,5 @@
 import { errorMessage } from '@/api/client';
+import { getTranscript } from '@/api/transcript';
 import { waitForJob } from '@/api/jobs';
 import { createRender, toTimeRanges } from '@/api/renders';
 import { useRenderStore } from '@/store/useRenderStore';
@@ -6,7 +7,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import GeneratingModal from '@/components/common/GeneratingModal';
 import ClipTimeline from './ClipTimeline';
-import SegmentPlayer from '@/components/common/SegmentPlayer';
+import EditPreview from './EditPreview';
+import EditSettings from './EditSettings';
+import type { EditOptions } from './editOptions';
+import type { Subtitle } from '@/types/subtitle';
+import { useSubtitleStore } from '@/store/useSubtitleStore';
 import StepLayout from '@/components/layouts/StepLayout';
 import Button from '@/components/ui/Button';
 import { useSegmentStore } from '@/store/useSegmentStore';
@@ -22,6 +27,48 @@ function Edit() {
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const videoId = useUploadStore((state) => state.videoId);
+  const savedSubtitles = useSubtitleStore((state) =>
+    state.videoId === videoId ? state.subtitles : undefined,
+  );
+  const [subtitleEdits, setSubtitleEdits] = useState<Record<string, string>>({});
+  const [subtitleError, setSubtitleError] = useState('');
+  const [subtitleAttempt, setSubtitleAttempt] = useState(0);
+  const [options, setOptions] = useState<EditOptions>({
+    font: 'Noto Sans KR',
+    size: 24,
+    bold: false,
+    box: true,
+    template: 'black',
+    title: '',
+  });
+  useEffect(() => {
+    if (!videoId || savedSubtitles) return;
+    const controller = new AbortController();
+    void getTranscript(videoId, controller.signal)
+      .then((segments) => {
+        if (controller.signal.aborted) return;
+        useSubtitleStore.getState().setSubtitles(
+          videoId,
+          segments.map((segment, index) => ({
+            id: String(index),
+            start: segment.startSeconds,
+            end: segment.endSeconds,
+            text: segment.text,
+          })),
+        );
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setSubtitleError(errorMessage(cause));
+      });
+    return () => controller.abort();
+  }, [videoId, savedSubtitles, subtitleAttempt]);
+
+  const subtitles: Subtitle[] =
+    savedSubtitles?.map((subtitle) => ({
+      ...subtitle,
+      text: subtitleEdits[subtitle.id] ?? subtitle.text,
+    })) ?? [];
+
   const recommendation = useSegmentStore((state) => state.recommendation);
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -105,13 +152,38 @@ function Edit() {
           {error}
         </p>
       )}
-      <fieldset disabled={isGenerating} className='min-w-0 pb-10'>
+      <fieldset
+        disabled={isGenerating}
+        className='grid min-w-0 gap-6 pb-10 lg:grid-cols-[minmax(0,744fr)_minmax(0,416fr)]'
+      >
         <div className='min-w-0'>
           {activeSegment ? (
-            <SegmentPlayer file={file} start={activeSegment.start} end={activeSegment.end} />
+            <EditPreview
+              key={activeSegment.id}
+              file={file}
+              segment={activeSegment}
+              options={options}
+              subtitles={subtitles}
+              onEditSubtitle={(id, text) => setSubtitleEdits((edits) => ({ ...edits, [id]: text }))}
+            />
           ) : (
             <p className='rounded-2xl border border-line bg-surface p-8 text-center text-muted'>
               합칠 구간이 없어요. 구간 다시 선택으로 돌아가 주세요.
+            </p>
+          )}
+          {subtitleError && (
+            <p role='alert' className='mt-2 text-sm text-error'>
+              {subtitleError}{' '}
+              <button
+                type='button'
+                className='underline'
+                onClick={() => {
+                  setSubtitleError('');
+                  setSubtitleAttempt((attempt) => attempt + 1);
+                }}
+              >
+                자막 다시 불러오기
+              </button>
             </p>
           )}
           <ClipTimeline
@@ -122,6 +194,7 @@ function Edit() {
             onReorder={reorderInEdit}
           />
         </div>
+        <EditSettings options={options} onChange={setOptions} />
       </fieldset>
       {isGenerating && (
         <GeneratingModal
