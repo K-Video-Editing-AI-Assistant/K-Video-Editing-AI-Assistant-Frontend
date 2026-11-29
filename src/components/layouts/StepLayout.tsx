@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import StepHeader from '@/components/layouts/StepHeader';
 
 type StepLayoutProps = {
-  currentStep: number; // 1 to 6
+  currentStep: number; // 1 to 5
   title: string; // Page title shown at the top of the content
   compactTop?: boolean;
   titleAlign?: 'left' | 'center'; // Defaults to left

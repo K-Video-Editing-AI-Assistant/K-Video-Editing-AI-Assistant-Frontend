@@ -4,12 +4,12 @@ const STEPS = [
   { number: 1, label: '업로드' },
   { number: 2, label: '분석' },
   { number: 3, label: '장면 찾기' },
-  { number: 5, label: '편집' },
-  { number: 6, label: '다운로드' },
+  { number: 4, label: '편집' },
+  { number: 5, label: '다운로드' },
 ];
 
 type StepHeaderProps = {
-  currentStep: number; // 1 to 6
+  currentStep: number; // 1 to 5
 };
 
 // Decide how each step should look compared to the current one

@@ -26,8 +26,8 @@ npm run test:api
 1. **01 업로드**에서 MP4 파일을 `POST /api/videos`로 보내고 `videoId`와 `jobId`를 저장합니다.
 2. **02 분석**에서 `GET /api/jobs/{jobId}`로 상태를 조회합니다. 성공하면 장면 찾기로 이동합니다.
 3. **03 장면 찾기**에서 선택한 주제 예시 또는 직접 입력한 요청과 목표 길이를 `POST /api/videos/{videoId}/recommendations`에 보냅니다. 구간이 있으면 바로 편집으로 이동합니다.
-4. **05 편집**에서 `GET /api/videos/{videoId}/transcript`로 자막을 조회합니다. 영상 만들기를 누르면 편집 구간 순서와 자막 설정을 `POST /api/videos/{videoId}/renders`에 전달하고, 완료된 작업의 `resultRef`를 `renderId`로 사용합니다.
-5. **06 다운로드**에서 `GET /api/videos/{videoId}/renders/{renderId}`의 `fileUrl`로 결과를 재생하고, `download=true`로 파일을 저장합니다.
+4. **04 편집**에서 `GET /api/videos/{videoId}/transcript`로 자막을 조회합니다. 영상 만들기를 누르면 편집 구간 순서와 자막 설정을 `POST /api/videos/{videoId}/renders`에 전달하고, 완료된 작업의 `resultRef`를 `renderId`로 사용합니다.
+5. **05 다운로드**에서 `GET /api/videos/{videoId}/renders/{renderId}`의 `fileUrl`로 결과를 재생하고, `download=true`로 파일을 저장합니다.
 
 현재 렌더 API는 자막 문구와 `basic`, `bold`, `box` 중 하나의 스타일을 지원합니다. 글꼴·크기·템플릿·제목은 편집 미리보기에 적용됩니다.
 

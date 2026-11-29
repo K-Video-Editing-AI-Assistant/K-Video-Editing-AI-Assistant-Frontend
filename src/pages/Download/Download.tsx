@@ -56,7 +56,7 @@ function Download() {
   if (!rendered.renderId || videoId !== rendered.videoId) return <Navigate to='/edit' replace />;
   return (
     <StepLayout
-      currentStep={6}
+      currentStep={5}
       title='완성된 영상을 확인하세요'
       compactTop
       leftAction={

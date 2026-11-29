@@ -140,7 +140,7 @@ function Edit() {
 
   return (
     <StepLayout
-      currentStep={5}
+      currentStep={4}
       title='합치기 전에 확인하세요'
       leftAction={
         <Button variant='secondary' disabled={isGenerating} onClick={() => navigate('/request')}>
