@@ -15,8 +15,7 @@ type SegmentState = {
 
   editIds: string[]; // Ids in the order they will be merged (edit page)
   startEdit: () => void; // Copy the ticked segments into the edit list
-  moveInEdit: (id: string, direction: -1 | 1) => void; // -1 = earlier, 1 = later
-  removeFromEdit: (id: string) => void; // Take one segment out of the edit list
+  reorderInEdit: (id: string, targetId: string) => void;
 };
 
 export const useSegmentStore = create<SegmentState>((set) => ({
@@ -55,18 +54,15 @@ export const useSegmentStore = create<SegmentState>((set) => ({
         .filter((segment) => state.selectedIds.includes(segment.id))
         .map((segment) => segment.id),
     })),
-  moveInEdit: (id, direction) =>
+  reorderInEdit: (id, targetId) =>
     set((state) => {
-      const index = state.editIds.indexOf(id);
-      const target = index + direction;
-      // Already at the edge: nothing to move
-      if (index === -1 || target < 0 || target >= state.editIds.length) return state;
+      const from = state.editIds.indexOf(id);
+      const to = state.editIds.indexOf(targetId);
+      if (from === -1 || to === -1 || from === to) return state;
 
-      // Swap the segment with its neighbor
-      const next = [...state.editIds];
-      [next[index], next[target]] = [next[target], next[index]];
-      return { editIds: next };
+      const editIds = [...state.editIds];
+      editIds.splice(from, 1);
+      editIds.splice(to, 0, id);
+      return { editIds };
     }),
-  removeFromEdit: (id) =>
-    set((state) => ({ editIds: state.editIds.filter((editId) => editId !== id) })),
 }));
