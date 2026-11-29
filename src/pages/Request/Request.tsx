@@ -17,11 +17,25 @@ const LENGTH_OPTIONS: { value: TargetLength; label: string }[] = [
   { value: 'none', label: '길이 제한 없음' },
 ];
 
+const SAMPLE_TOPICS = [
+  { label: '광합성 원리', query: '광합성의 원리를 설명하는 부분' },
+  { label: '탄소 저장 과정', query: '흡수한 탄소가 저장되는 과정을 설명하는 부분' },
+  { label: '산림의 역할', query: '산림의 역할을 설명하는 부분' },
+];
+
 function Request() {
   const navigate = useNavigate();
   const file = useUploadStore((state) => state.file);
-  // The scene description the user types
-  const [requestText, setRequestText] = useState('');
+  const [selection, setSelection] = useState<string | null>(null);
+  const [directText, setDirectText] = useState('');
+  const isDirectInput = selection === 'direct';
+  const onlyTopic = SAMPLE_TOPICS.length === 1 ? SAMPLE_TOPICS[0] : undefined;
+  const selectedTopic = SAMPLE_TOPICS.find(({ label }) => label === selection) ?? onlyTopic;
+  const requestText = isDirectInput ? directText : (selectedTopic?.query ?? '');
+  const requestInput = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (isDirectInput) requestInput.current?.focus();
+  }, [isDirectInput]);
   // The chosen target length (1 minute is selected first, like the Figma design)
   const [targetLength, setTargetLength] = useState<TargetLength>('1m');
 
@@ -32,8 +46,8 @@ function Request() {
   const controller = useRef<AbortController | null>(null);
   const pending = useRef(false);
   useEffect(() => () => controller.current?.abort(), []);
-  const handleGenerate = async () => {
-    const query = requestText.trim();
+  const handleGenerate = async (text: string) => {
+    const query = text.trim();
     if (!videoId || !query || query.length > 2000 || pending.current) return;
     const seconds =
       targetLength === '30s' ? 30 : targetLength === '1m' ? 60 : Math.ceil(duration ?? 0);
@@ -95,9 +109,13 @@ function Request() {
             requestText.trim().length > 2000 ||
             (targetLength === 'none' && !duration)
           }
-          onClick={handleGenerate}
+          onClick={() => void handleGenerate(requestText)}
         >
-          {isGenerating ? '추천 생성 중…' : '추천 구간 생성'}
+          {isGenerating
+            ? '추천 생성 중…'
+            : onlyTopic && !isDirectInput
+              ? '편집으로 건너뛰기'
+              : '추천 구간 생성'}
         </Button>
       }
     >
@@ -109,18 +127,52 @@ function Request() {
         )}
         <div className='grid items-center gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,384fr)]'>
           <div className='flex flex-col gap-4'>
-            <label htmlFor='scene-request' className='text-lg font-bold'>
-              원하는 장면 직접 입력
-            </label>
-            <textarea
-              id='scene-request'
-              maxLength={2000}
-              disabled={isGenerating}
-              value={requestText}
-              onChange={(event) => setRequestText(event.target.value)}
-              placeholder='예: 탄소를 흡수하는 원리를 설명하는 부분'
-              className='min-h-26 w-full resize-y rounded-xl border border-subtle bg-bg px-6 py-8 text-base font-bold placeholder:text-muted'
-            />
+            <section aria-labelledby='sample-topics-heading' className='mb-5'>
+              <h2 id='sample-topics-heading' className='text-section font-bold'>
+                추천 주제 예시
+              </h2>
+              <p className='mt-2 mb-2 text-base text-muted'>
+                추천 주제를 고르거나 아래 입력란에 바로 작성하세요.
+              </p>
+              <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
+                {SAMPLE_TOPICS.map(({ label }) => (
+                  <OptionButton
+                    key={label}
+                    selected={!isDirectInput && selectedTopic?.label === label}
+                    className='text-base!'
+                    disabled={isGenerating}
+                    onClick={() => setSelection(label)}
+                  >
+                    {label}
+                  </OptionButton>
+                ))}
+                <OptionButton
+                  selected={isDirectInput}
+                  className='text-base!'
+                  disabled={isGenerating}
+                  onClick={() => setSelection('direct')}
+                >
+                  직접 입력
+                </OptionButton>
+              </div>
+            </section>
+            {isDirectInput && (
+              <div className='flex flex-col gap-4'>
+                <label htmlFor='scene-request' className='text-section font-bold'>
+                  원하는 장면 직접 입력
+                </label>
+                <textarea
+                  id='scene-request'
+                  ref={requestInput}
+                  maxLength={2000}
+                  disabled={isGenerating}
+                  value={directText}
+                  onChange={(event) => setDirectText(event.target.value)}
+                  placeholder='예: 탄소를 흡수하는 원리를 설명하는 부분'
+                  className='min-h-26 w-full resize-y rounded-xl border border-subtle bg-bg px-6 py-8 text-base font-bold placeholder:text-muted'
+                />
+              </div>
+            )}
           </div>
 
           <section
@@ -133,6 +185,7 @@ function Request() {
             {LENGTH_OPTIONS.map((option) => (
               <OptionButton
                 key={option.value}
+                className='text-base!'
                 disabled={isGenerating}
                 selected={targetLength === option.value}
                 onClick={() => setTargetLength(option.value)}

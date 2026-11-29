@@ -18,7 +18,7 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
       <h2 id='edit-settings-title' className='text-center text-section font-bold'>
         편집 설정
       </h2>
-      <div className='grid grid-cols-[3fr_2fr] gap-3'>
+      <div className='grid grid-cols-2 gap-3'>
         <label className='text-sm'>
           자막 글꼴
           <select
@@ -55,7 +55,7 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
               return (
                 <OptionButton
                   key={label}
-                  className='h-10 text-sm'
+                  size='compact'
                   selected={options[field] === value}
                   onClick={() => onChange({ ...options, [field]: value })}
                 >
@@ -68,12 +68,13 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
       ))}
       <fieldset>
         <legend className='mb-2 text-sm'>템플릿</legend>
-        <div className='grid grid-cols-2 gap-x-3 gap-y-2'>
+        <div className='grid grid-cols-2 gap-3'>
           {TEMPLATE_OPTIONS.map(({ value, label, color }) => (
             <OptionButton
               key={value}
               selected={options.template === value}
-              className='relative h-10 text-sm'
+              size='compact'
+              className='relative'
               onClick={() => onChange({ ...options, template: value })}
             >
               <span
@@ -94,10 +95,6 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
           onChange={(event) => onChange({ ...options, title: event.target.value })}
         />
       </label>
-      <p className='text-xs text-muted'>
-        글꼴·크기·템플릿·제목은 미리보기에 적용돼요. 최종 영상에서 굵게를 선택하면 배경 박스는
-        빠져요.
-      </p>
     </section>
   );
 }
