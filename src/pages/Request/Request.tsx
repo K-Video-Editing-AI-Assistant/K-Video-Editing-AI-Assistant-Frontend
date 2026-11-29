@@ -5,7 +5,6 @@ import { useSegmentStore } from '@/store/useSegmentStore';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import StepLayout from '@/components/layouts/StepLayout';
-import SubtitleModal from '@/components/common/SubtitleModal';
 import Button from '@/components/ui/Button';
 import OptionButton from '@/components/ui/OptionButton';
 import { useUploadStore } from '@/store/useUploadStore';
@@ -25,8 +24,6 @@ function Request() {
   const [requestText, setRequestText] = useState('');
   // The chosen target length (1 minute is selected first, like the Figma design)
   const [targetLength, setTargetLength] = useState<TargetLength>('1m');
-  // Whether the full subtitle modal is open
-  const [isSubtitleOpen, setIsSubtitleOpen] = useState(false);
 
   const videoId = useUploadStore((state) => state.videoId);
   const duration = useVideoDuration(file);
@@ -144,15 +141,6 @@ function Request() {
               </OptionButton>
             ))}
           </section>
-        </div>
-
-        <div className='flex justify-center'>
-          <Button className='w-45 px-0' onClick={() => setIsSubtitleOpen(true)}>
-            전체 자막 보기
-          </Button>
-          {isSubtitleOpen && (
-            <SubtitleModal fileName={file.name} onClose={() => setIsSubtitleOpen(false)} />
-          )}
         </div>
       </div>
     </StepLayout>
