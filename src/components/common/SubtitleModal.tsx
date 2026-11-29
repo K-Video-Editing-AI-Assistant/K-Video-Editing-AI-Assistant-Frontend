@@ -40,10 +40,13 @@ function SubtitleModal({ fileName, onClose }: SubtitleModalProps) {
       });
     return () => controller.abort();
   }, [videoId, attempt]);
-  const subtitles = saved.videoId === videoId ? saved.subtitles : [];
+  const subtitles =
+    saved.videoId === videoId
+      ? saved.subtitles.toSorted((first, second) => first.start - second.start)
+      : [];
   return (
     <Modal title='전체 자막' width='xl' onClose={onClose}>
-      <p className='mb-4 text-section font-bold'>{fileName}</p>
+      <p className='mb-5 text-section font-bold break-words'>{fileName}</p>
       {loading && <p role='status'>자막을 불러오는 중…</p>}
       {error && (
         <div role='alert'>
@@ -65,12 +68,12 @@ function SubtitleModal({ fileName, onClose }: SubtitleModalProps) {
           {subtitles.map((subtitle) => (
             <li
               key={subtitle.id}
-              className='flex gap-8 rounded-lg border border-line bg-raised px-4 py-4'
+              className='grid min-h-14 grid-cols-[4rem_minmax(0,1fr)] items-baseline gap-4 rounded-lg border border-line bg-raised px-4 py-3 sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-8'
             >
-              <span className='w-16 shrink-0 text-lg font-bold'>
+              <span className='text-section font-bold tabular-nums'>
                 {formatDuration(subtitle.start)}
               </span>
-              <span className='text-lg'>{subtitle.text}</span>
+              <span className='text-section break-words'>{subtitle.text}</span>
             </li>
           ))}
         </ul>

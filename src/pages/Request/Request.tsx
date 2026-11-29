@@ -74,12 +74,17 @@ function Request() {
       currentStep={3}
       title='영상에서 어떤 부분을 뽑을까요?'
       leftAction={
-        <Button variant='secondary' onClick={() => navigate('/analysis')}>
+        <Button
+          variant='secondary'
+          className='sm:w-48 sm:px-0'
+          onClick={() => navigate('/analysis')}
+        >
           이전 단계
         </Button>
       }
       rightAction={
         <Button
+          className='sm:w-48 sm:px-0'
           disabled={
             isGenerating ||
             !requestText.trim() ||
@@ -98,12 +103,11 @@ function Request() {
             {error}
           </p>
         )}
-        <section className='flex flex-col gap-4'>
-          <label htmlFor='scene-request' className='text-section font-bold'>
-            찾을 장면을 직접 입력하세요
-          </label>
-
-          <div className='flex flex-col gap-6 lg:flex-row lg:items-end'>
+        <div className='grid items-center gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,384fr)]'>
+          <div className='flex flex-col gap-4'>
+            <label htmlFor='scene-request' className='text-lg font-bold'>
+              원하는 장면 직접 입력
+            </label>
             <textarea
               id='scene-request'
               maxLength={2000}
@@ -111,28 +115,34 @@ function Request() {
               value={requestText}
               onChange={(event) => setRequestText(event.target.value)}
               placeholder='예: 탄소를 흡수하는 원리를 설명하는 부분'
-              className='h-65 w-full min-w-0 resize-none rounded-xl border border-subtle bg-bg p-6 text-section font-bold placeholder:text-muted lg:flex-1'
+              className='min-h-26 w-full resize-y rounded-xl border border-subtle bg-bg px-6 py-8 text-base font-bold placeholder:text-muted'
             />
-
-            {/* Target length picker */}
-            <div className='flex w-full shrink-0 flex-col gap-4 rounded-2xl border border-line bg-surface p-4 lg:w-96'>
-              <h2 className='text-center text-section font-bold'>직접 선택할 목표 길이</h2>
-              {LENGTH_OPTIONS.map((option) => (
-                <OptionButton
-                  key={option.value}
-                  disabled={isGenerating}
-                  selected={targetLength === option.value}
-                  onClick={() => setTargetLength(option.value)}
-                >
-                  {option.label}
-                </OptionButton>
-              ))}
-            </div>
           </div>
-        </section>
+
+          <section
+            aria-labelledby='target-length-heading'
+            className='flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface p-4'
+          >
+            <h2 id='target-length-heading' className='text-center text-section font-bold'>
+              직접 선택할 목표 길이
+            </h2>
+            {LENGTH_OPTIONS.map((option) => (
+              <OptionButton
+                key={option.value}
+                disabled={isGenerating}
+                selected={targetLength === option.value}
+                onClick={() => setTargetLength(option.value)}
+              >
+                {option.label}
+              </OptionButton>
+            ))}
+          </section>
+        </div>
 
         <div className='flex justify-center'>
-          <Button onClick={() => setIsSubtitleOpen(true)}>전체 자막 보기</Button>
+          <Button className='w-45 px-0' onClick={() => setIsSubtitleOpen(true)}>
+            전체 자막 보기
+          </Button>
           {isSubtitleOpen && (
             <SubtitleModal fileName={file.name} onClose={() => setIsSubtitleOpen(false)} />
           )}
