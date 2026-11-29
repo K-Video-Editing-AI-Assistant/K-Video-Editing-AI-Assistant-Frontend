@@ -20,6 +20,7 @@ function Upload() {
   const setFile = useUploadStore((state) => state.setFile);
   // Video length in seconds (null while loading)
   const duration = useVideoDuration(file);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   // Whether the "leave project" modal is open
   const [isLeaveOpen, setIsLeaveOpen] = useState(false);
 
@@ -57,17 +58,22 @@ function Upload() {
       currentStep={1}
       title='영상을 업로드하세요'
       leftAction={
-        <Button variant='secondary' disabled={isUploading} onClick={() => setIsLeaveOpen(true)}>
+        <Button
+          variant='secondary'
+          className='sm:w-48 sm:px-0'
+          disabled={isUploading}
+          onClick={() => setIsLeaveOpen(true)}
+        >
           프로젝트 나가기
         </Button>
       }
       rightAction={
-        <Button disabled={file === null || isUploading} onClick={handleUpload}>
-          {isUploading ? '업로드 중…' : '영상 분석 시작'}
+        <Button className='sm:w-48 sm:px-0' disabled={!file || isUploading} onClick={handleUpload}>
+          {isUploading ? '업로드 중…' : '자막 추출 시작'}
         </Button>
       }
     >
-      <div className='flex flex-col gap-6'>
+      <div className='flex flex-col gap-6 pb-8'>
         {error && (
           <p role='alert' className='text-error'>
             {error}
@@ -75,7 +81,9 @@ function Upload() {
         )}
         <fieldset disabled={isUploading}>
           <UploadDropzone
+            inputRef={fileInputRef}
             hasFile={file !== null}
+            disabled={isUploading}
             onFileSelect={(nextFile) => {
               if (!pending.current) {
                 setError('');
@@ -89,10 +97,8 @@ function Upload() {
             name={file.name}
             duration={duration === null ? '--:--' : formatDuration(duration)}
             size={formatFileSize(file.size)}
-            // Clearing the file brings back the empty upload state
-            onChangeFile={() => {
-              if (!pending.current) setFile(null);
-            }}
+            disabled={isUploading}
+            onChangeFile={() => fileInputRef.current?.click()}
           />
         )}
       </div>
