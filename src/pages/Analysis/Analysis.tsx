@@ -35,25 +35,28 @@ function Analysis() {
   return (
     <StepLayout
       currentStep={2}
-      title='영상 분석 중 . . .'
+      title='자막 추출 중 . .'
+      compactTop
       titleAlign='center'
       leftAction={
-        <Button variant='secondary' onClick={() => navigate('/upload')}>
+        <Button variant='secondary' className='sm:w-48 sm:px-0' onClick={() => navigate('/upload')}>
           이전 단계
         </Button>
       }
-      rightAction={<Button disabled>분석 중…</Button>}
+      rightAction={
+        <Button className='sm:w-48 sm:px-0' disabled>
+          분석 중…
+        </Button>
+      }
     >
-      <div className='mx-auto flex max-w-200 flex-col gap-8'>
-        <VideoPreview file={file} />
+      <div className='mx-auto flex max-w-200 flex-col gap-8 pb-12'>
+        <VideoPreview file={file} className='aspect-video w-full rounded-xl' />
         <ProgressBar value={progress} />
-        <p role={error ? 'alert' : 'status'} className={error ? 'text-error' : 'text-muted'}>
-          {error || '자막 추출 및 분석 중이에요. 완료되면 자동으로 이동합니다.'}
-        </p>
       </div>
       {error && (
         <AnalysisFailedModal
           file={file}
+          error={error}
           onChangeFile={() => {
             setFile(null);
             navigate('/upload');
