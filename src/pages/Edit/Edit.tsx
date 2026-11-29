@@ -1,7 +1,7 @@
 import { errorMessage } from '@/api/client';
 import { getTranscript } from '@/api/transcript';
 import { waitForJob } from '@/api/jobs';
-import { createRender, toTimeRanges } from '@/api/renders';
+import { createRender, toTimeRanges, type RenderInput } from '@/api/renders';
 import { useRenderStore } from '@/store/useRenderStore';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
@@ -10,6 +10,7 @@ import ClipTimeline from './ClipTimeline';
 import EditPreview from './EditPreview';
 import EditSettings from './EditSettings';
 import type { EditOptions } from './editOptions';
+import { renderSubtitleStyle, toRenderSubtitles } from './renderSubtitles';
 import type { Subtitle } from '@/types/subtitle';
 import { useSubtitleStore } from '@/store/useSubtitleStore';
 import StepLayout from '@/components/layouts/StepLayout';
@@ -81,10 +82,15 @@ function Edit() {
   const handleGenerate = async () => {
     if (!videoId || !recommendation || pending.current || editIds.length === 0) return;
     const ordered = editIds.flatMap((id) => segments.filter((segment) => segment.id === id));
-    const input = {
+    const clips = toTimeRanges(ordered);
+    const input: RenderInput = {
       recommendationId: recommendation.recommendationId,
-      clips: toTimeRanges(ordered),
+      clips,
+      subtitleStyle: renderSubtitleStyle(options),
     };
+    if (Object.keys(subtitleEdits).length > 0) {
+      input.subtitles = toRenderSubtitles(clips, subtitles);
+    }
     const signature = JSON.stringify(input);
     pending.current = true;
     setIsGenerating(true);

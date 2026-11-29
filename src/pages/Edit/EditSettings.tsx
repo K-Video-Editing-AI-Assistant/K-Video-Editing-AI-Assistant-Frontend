@@ -94,6 +94,10 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
           onChange={(event) => onChange({ ...options, title: event.target.value })}
         />
       </label>
+      <p className='text-xs text-muted'>
+        글꼴·크기·템플릿·제목은 미리보기에 적용돼요. 최종 영상에서 굵게를 선택하면 배경 박스는
+        빠져요.
+      </p>
     </section>
   );
 }
