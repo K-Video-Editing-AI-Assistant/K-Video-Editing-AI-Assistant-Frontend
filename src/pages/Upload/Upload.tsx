@@ -82,7 +82,7 @@ function Upload() {
         <fieldset disabled={isUploading}>
           <UploadDropzone
             inputRef={fileInputRef}
-            hasFile={file !== null}
+            file={file}
             disabled={isUploading}
             onFileSelect={(nextFile) => {
               if (!pending.current) {

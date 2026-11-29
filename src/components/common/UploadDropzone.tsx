@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import type { ChangeEvent, DragEvent, RefObject } from 'react';
 import clsx from 'clsx';
+import VideoPreview from '@/components/common/VideoPreview';
 import Button from '@/components/ui/Button';
 
 type UploadDropzoneProps = {
   inputRef: RefObject<HTMLInputElement | null>;
   disabled: boolean;
-  hasFile: boolean; // Changes the button text
+  file: File | null;
   onFileSelect: (file: File) => void; // Called when the user picks a valid video
 };
 
 const ACCEPTED_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
 
-function UploadDropzone({ inputRef, hasFile, disabled, onFileSelect }: UploadDropzoneProps) {
+function UploadDropzone({ inputRef, file, disabled, onFileSelect }: UploadDropzoneProps) {
   // True while a file is being dragged over the box
   const [isDragging, setIsDragging] = useState(false);
 
@@ -46,23 +47,32 @@ function UploadDropzone({ inputRef, hasFile, disabled, onFileSelect }: UploadDro
       onDragLeave={() => setIsDragging(false)}
       onDrop={handleDrop}
       className={clsx(
-        'flex h-65 flex-col items-center justify-center gap-4 rounded-2xl border bg-surface px-4 text-center',
+        'mx-auto w-full overflow-hidden rounded-2xl border bg-surface',
+        file
+          ? 'max-w-200'
+          : 'flex h-65 flex-col items-center justify-center gap-4 px-4 text-center',
         isDragging ? 'border-accent' : 'border-line',
       )}
     >
-      <span aria-hidden='true' className='text-title text-accent'>
-        ↑
-      </span>
-      <p className='text-section font-bold'>여기에 영상을 끌어다 놓으세요</p>
-      <p className='text-base text-muted'>MP4, MOV, WEBM · 영상 파일 1개</p>
-      <Button
-        variant='secondary'
-        className='w-40 px-0'
-        disabled={disabled}
-        onClick={() => inputRef.current?.click()}
-      >
-        {hasFile ? '파일 바꾸기' : '파일 선택'}
-      </Button>
+      {file ? (
+        <VideoPreview file={file} className='block aspect-video w-full bg-black object-contain' />
+      ) : (
+        <>
+          <span aria-hidden='true' className='text-title text-accent'>
+            ↑
+          </span>
+          <p className='text-section font-bold'>여기에 영상을 끌어다 놓으세요</p>
+          <p className='text-base text-muted'>MP4, MOV, WEBM · 영상 파일 1개</p>
+          <Button
+            variant='secondary'
+            className='w-40 px-0'
+            disabled={disabled}
+            onClick={() => inputRef.current?.click()}
+          >
+            파일 선택
+          </Button>
+        </>
+      )}
       <input
         ref={inputRef}
         type='file'
