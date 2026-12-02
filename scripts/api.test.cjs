@@ -262,3 +262,20 @@ test('loading a new recommendation invalidates an old rendered video', () => {
     .setRecommendation({ videoId: 'video-1', recommendationId: 'new', clips: [] });
   assert.equal(useRenderStore.getState().renderId, null);
 });
+
+test('edited subtitles are trimmed and shifted into the reordered output timeline', () => {
+  const { toRenderSubtitles } = load('src/pages/Edit/renderSubtitles.ts');
+  const clips = [
+    { startSeconds: 4.012, endSeconds: 6.088 },
+    { startSeconds: 1, endSeconds: 3 },
+  ];
+  const subtitles = [
+    { start: 0.5, end: 1.6, text: '수정된 처음 자막' },
+    { start: 2.5, end: 3.3, text: '' },
+    { start: 5, end: 7, text: '뒤 구간 자막' },
+  ];
+  assert.deepEqual(toRenderSubtitles(clips, subtitles), [
+    { startSeconds: 0.988, endSeconds: 2.076, text: '뒤 구간 자막' },
+    { startSeconds: 2.076, endSeconds: 2.676, text: '수정된 처음 자막' },
+  ]);
+});

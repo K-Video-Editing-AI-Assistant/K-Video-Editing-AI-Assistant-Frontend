@@ -3,8 +3,9 @@ import clsx from 'clsx';
 import StepHeader from '@/components/layouts/StepHeader';
 
 type StepLayoutProps = {
-  currentStep: number; // 1 to 6
+  currentStep: number; // 1 to 5
   title: string; // Page title shown at the top of the content
+  compactTop?: boolean;
   titleAlign?: 'left' | 'center'; // Defaults to left
   children: ReactNode; // Whatever the page puts inside this layout
   leftAction?: ReactNode; // Footer left side (usually the "previous" button)
@@ -15,6 +16,7 @@ function StepLayout({
   currentStep,
   title,
   titleAlign = 'left',
+  compactTop = false,
   children,
   leftAction,
   rightAction,
@@ -24,7 +26,7 @@ function StepLayout({
       <StepHeader currentStep={currentStep} />
 
       {/* flex-1 makes this area take all the free space, pushing the footer to the bottom */}
-      <main className='flex-1 px-12 pt-19'>
+      <main className={clsx('flex-1 px-12', compactTop ? 'pt-13.5' : 'pt-19')}>
         <h1 className={clsx('mb-8 text-title font-bold', titleAlign === 'center' && 'text-center')}>
           {title}
         </h1>

@@ -4,12 +4,19 @@ import VideoPreview from '@/components/common/VideoPreview';
 
 type AnalysisFailedModalProps = {
   file: File; // The video that failed, shown blurred behind the warning icon
+  error: string;
   onChangeFile: () => void; // "파일 바꾸기"
   onRetry: () => void; // "다시 분석"
   onClose: () => void; // The X button, Esc, or a click on the dark background
 };
 
-function AnalysisFailedModal({ file, onChangeFile, onRetry, onClose }: AnalysisFailedModalProps) {
+function AnalysisFailedModal({
+  file,
+  error,
+  onChangeFile,
+  onRetry,
+  onClose,
+}: AnalysisFailedModalProps) {
   return (
     <Modal
       title='영상을 분석하지 못했어요'
@@ -17,10 +24,12 @@ function AnalysisFailedModal({ file, onChangeFile, onRetry, onClose }: AnalysisF
       onClose={onClose}
       footer={
         <>
-          <Button variant='secondary' onClick={onChangeFile}>
+          <Button variant='secondary' className='sm:w-40 sm:px-0' onClick={onChangeFile}>
             파일 바꾸기
           </Button>
-          <Button onClick={onRetry}>다시 분석</Button>
+          <Button className='sm:w-50 sm:px-0' onClick={onRetry}>
+            다시 분석
+          </Button>
         </>
       }
     >
@@ -31,7 +40,7 @@ function AnalysisFailedModal({ file, onChangeFile, onRetry, onClose }: AnalysisF
           <div className='absolute inset-0 flex items-center justify-center'>
             <span
               aria-hidden='true'
-              className='flex size-20 items-center justify-center rounded-full border-2 border-error text-4xl font-bold text-error'
+              className='flex size-20 items-center justify-center rounded-full border-3 border-error bg-bg/35 text-5xl font-bold text-error'
             >
               !
             </span>
@@ -41,9 +50,10 @@ function AnalysisFailedModal({ file, onChangeFile, onRetry, onClose }: AnalysisF
         <p className='rounded-lg border border-line bg-raised px-4 py-4 text-value font-bold'>
           {file.name}
         </p>
-        <p className='text-lg text-muted'>
-          선택한 영상은 유지됩니다. 다시 분석하려면 업로드 화면에서 시작해 주세요.
-        </p>
+        <div className='text-lg text-muted'>
+          <p role='alert'>{error}</p>
+          <p>선택한 영상은 유지됩니다.</p>
+        </div>
       </div>
     </Modal>
   );
