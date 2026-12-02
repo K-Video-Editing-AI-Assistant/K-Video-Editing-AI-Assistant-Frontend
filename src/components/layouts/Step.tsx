@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 
 type StepProps = {
-  number: number; // 1 to 6
+  number: number; // 1 to 5
   label: string;
   status: 'done' | 'current' | 'upcoming';
 };

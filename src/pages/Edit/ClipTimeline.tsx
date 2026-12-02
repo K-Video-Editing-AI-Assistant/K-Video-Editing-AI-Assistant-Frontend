@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import type { PointerEvent } from 'react';
 import type { Segment } from '@/types/segment';
 
 type ClipTimelineProps = {
@@ -42,41 +43,54 @@ export default function ClipTimeline({
   onSelect,
   onReorder,
 }: ClipTimelineProps) {
-  const [draggedId, setDraggedId] = useState<string>();
+  const listRef = useRef<HTMLUListElement>(null);
+  const drag = useRef<{ pointerId: number; startX: number } | null>(null);
+  const moved = useRef(false);
+
+  const finishDrag = (event: PointerEvent<HTMLButtonElement>, id: string) => {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    const distance = Math.abs(event.clientX - drag.current.startX);
+    drag.current = null;
+    if (distance < 8) return;
+
+    moved.current = true;
+    const target = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>('[data-clip-id]');
+    if (!target || !listRef.current?.contains(target)) return;
+
+    const targetId = target.dataset.clipId;
+    if (targetId && targetId !== id) onReorder(id, targetId);
+  };
 
   return (
     <section aria-label='구간 순서' className='mt-3 min-w-0'>
-      <p className='mb-2 flex flex-wrap items-center gap-x-3 text-sm'>
+      <p className='mb-2 flex flex-wrap items-center gap-x-3 text-base'>
         <strong>순서</strong>
-        <span className='text-xs text-muted'>썸네일을 좌우로 드래그해 순서를 바꾸세요.</span>
+        <span className='text-sm text-muted'>썸네일을 좌우로 드래그해 순서를 바꾸세요.</span>
       </p>
-      <ul className='flex gap-3 overflow-x-auto pb-1'>
+      <ul ref={listRef} className='flex gap-3 overflow-x-auto pb-1'>
         {segments.map((segment, index) => (
-          <li
-            key={segment.id}
-            className='w-40 shrink-0'
-            onDragOver={(event) => {
-              if (draggedId) event.preventDefault();
-            }}
-            onDrop={(event) => {
-              event.preventDefault();
-              if (draggedId) onReorder(draggedId, segment.id);
-              setDraggedId(undefined);
-            }}
-          >
+          <li key={segment.id} data-clip-id={segment.id} className='w-40 shrink-0'>
             <button
               type='button'
-              draggable
               aria-pressed={activeId === segment.id}
               aria-keyshortcuts='Alt+ArrowLeft Alt+ArrowRight'
               title='순서 변경: 드래그 또는 Alt + 방향키'
-              onClick={() => onSelect(segment.id)}
-              onDragStart={(event) => {
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', segment.id);
-                setDraggedId(segment.id);
+              onClick={(event) => {
+                if (event.detail === 0 || !moved.current) onSelect(segment.id);
               }}
-              onDragEnd={() => setDraggedId(undefined)}
+              onPointerDown={(event) => {
+                if (!event.isPrimary || event.button !== 0) return;
+                moved.current = false;
+                drag.current = { pointerId: event.pointerId, startX: event.clientX };
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }}
+              onPointerUp={(event) => finishDrag(event, segment.id)}
+              onLostPointerCapture={(event) => {
+                if (drag.current?.pointerId === event.pointerId) drag.current = null;
+              }}
+              onDragStart={(event) => event.preventDefault()}
               onKeyDown={(event) => {
                 if (!event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
                 event.preventDefault();
@@ -84,7 +98,7 @@ export default function ClipTimeline({
                 if (target) onReorder(segment.id, target.id);
               }}
               className={clsx(
-                'block w-full cursor-grab overflow-hidden rounded-lg border bg-surface text-left text-xs active:cursor-grabbing',
+                'block w-full cursor-grab touch-pan-y overflow-hidden rounded-lg border bg-surface text-left text-xs select-none active:cursor-grabbing',
                 activeId === segment.id ? 'border-accent' : 'border-line',
               )}
             >

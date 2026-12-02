@@ -9,6 +9,7 @@ function ProgressBar({ value }: ProgressBarProps) {
   return (
     <div
       role='progressbar'
+      aria-label='진행률'
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}

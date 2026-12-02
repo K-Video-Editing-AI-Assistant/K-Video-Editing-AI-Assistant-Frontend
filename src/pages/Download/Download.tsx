@@ -5,10 +5,8 @@ import { downloadRenderFile, getRender, renderFileUrl } from '@/api/renders';
 import type { RenderResult } from '@/api/renders';
 import StepLayout from '@/components/layouts/StepLayout';
 import Button from '@/components/ui/Button';
-import Metric from '@/components/ui/Metric';
 import { useUploadStore } from '@/store/useUploadStore';
 import { useRenderStore } from '@/store/useRenderStore';
-import { formatDuration } from '@/utils/formatDuration';
 
 function Download() {
   const navigate = useNavigate();
@@ -56,23 +54,27 @@ function Download() {
 
   if (!file) return <Navigate to='/upload' replace />;
   if (!rendered.renderId || videoId !== rendered.videoId) return <Navigate to='/edit' replace />;
-  const resultName = `${file.name.replace(/\.[^.]+$/, '')}_편집본.mp4`;
   return (
     <StepLayout
-      currentStep={6}
+      currentStep={5}
       title='완성된 영상을 확인하세요'
+      compactTop
       leftAction={
-        <Button variant='secondary' onClick={() => navigate('/edit')}>
+        <Button variant='secondary' className='sm:w-39 sm:px-0' onClick={() => navigate('/edit')}>
           다시 편집
         </Button>
       }
       rightAction={
-        <Button disabled={!result || isDownloading} onClick={handleDownload} className='w-63'>
+        <Button
+          disabled={!result || isDownloading}
+          onClick={handleDownload}
+          className='sm:w-63 sm:px-0'
+        >
           {isDownloading ? '다운로드 중…' : '영상 다운로드'}
         </Button>
       }
     >
-      <div className='mx-auto flex max-w-208 flex-col gap-6 pb-8'>
+      <div className='mx-auto flex w-full max-w-200 flex-col gap-4 pt-8 pb-16'>
         {!result && !error && <p role='status'>생성 결과를 불러오는 중…</p>}
         {error && (
           <div role='alert'>
@@ -92,8 +94,9 @@ function Download() {
           <>
             <video
               controls
+              playsInline
               src={renderFileUrl(result.fileUrl)}
-              className='w-full rounded-2xl bg-black'
+              className='aspect-video w-full rounded-xl bg-black object-contain'
               aria-label='생성된 영상'
             />
             {result.isStub && (
@@ -101,11 +104,6 @@ function Download() {
                 실제 편집 영상이 아닌 개발용 결과입니다.
               </p>
             )}
-            <div className='flex flex-wrap items-center justify-center gap-4 rounded-2xl border border-line bg-surface px-6 py-6'>
-              <p className='text-value font-bold'>{resultName}</p>
-              <Metric label='길이' value={formatDuration(result.durationSeconds)} />
-              <Metric label='구간' value={`${rendered.clipCount}개`} />
-            </div>
           </>
         )}
       </div>
