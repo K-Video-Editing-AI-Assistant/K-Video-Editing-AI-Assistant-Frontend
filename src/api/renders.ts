@@ -2,11 +2,26 @@ import { API_BASE_URL, api, unwrap } from './client';
 import type { ApiResponse } from './client';
 
 export type TimeRange = { startSeconds: number; endSeconds: number };
+export type SubtitleFont =
+  | 'black_han_sans'
+  | 'do_hyeon'
+  | 'jua'
+  | 'sunflower'
+  | 'bagel'
+  | 'gowun_dodum'
+  | 'nanum_gothic'
+  | 'nanum_myeongjo';
 export type RenderInput = {
   recommendationId: string;
   clips: TimeRange[];
   subtitleStyle?: 'basic' | 'bold' | 'box';
   subtitles?: (TimeRange & { text: string })[] | null;
+  subtitleFont?: SubtitleFont;
+  subtitleSize?: number;
+  subtitleBold?: boolean;
+  subtitleBox?: boolean;
+  shortsTemplate?: 'black' | 'white' | 'navy' | null;
+  titleLines?: string[];
 };
 export async function createRender(videoId: string, input: RenderInput, signal?: AbortSignal) {
   const response = await api.post<ApiResponse<{ videoId: string; jobId: string }>>(

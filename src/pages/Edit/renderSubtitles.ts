@@ -1,12 +1,5 @@
 import type { RenderInput, TimeRange } from '@/api/renders';
 import type { Subtitle } from '@/types/subtitle';
-import type { EditOptions } from './editOptions';
-
-export function renderSubtitleStyle({ bold, box }: EditOptions) {
-  // The server supports one preset at a time. Preserve bold if both controls are enabled.
-  if (bold) return 'bold';
-  return box ? 'box' : 'basic';
-}
 
 export function toRenderSubtitles(
   clips: TimeRange[],

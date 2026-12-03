@@ -1,6 +1,6 @@
 import OptionButton from '@/components/ui/OptionButton';
 
-import { TEMPLATE_OPTIONS, type EditOptions } from './editOptions';
+import { SUBTITLE_FONTS, TEMPLATE_OPTIONS, type EditOptions } from './editOptions';
 
 const fieldClass = 'mt-2 h-10 w-full rounded-lg border border-line bg-raised px-3 text-sm text-fg';
 
@@ -24,11 +24,15 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
           <select
             className={fieldClass}
             value={options.font}
-            onChange={(event) => onChange({ ...options, font: event.target.value })}
+            onChange={(event) =>
+              onChange({ ...options, font: event.target.value as EditOptions['font'] })
+            }
           >
-            <option>Noto Sans KR</option>
-            <option>sans-serif</option>
-            <option>serif</option>
+            {Object.entries(SUBTITLE_FONTS).map(([value, { label }]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <label className='text-sm'>
@@ -87,14 +91,25 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
           ))}
         </div>
       </fieldset>
-      <label className='text-sm'>
-        영상 제목
-        <input
-          className={fieldClass}
-          value={options.title}
-          onChange={(event) => onChange({ ...options, title: event.target.value })}
-        />
-      </label>
+      {options.template !== 'none' && (
+        <fieldset>
+          <legend className='text-sm'>영상 제목</legend>
+          {[0, 1].map((index) => (
+            <input
+              key={index}
+              aria-label={`영상 제목 ${index + 1}번째 줄`}
+              className={fieldClass}
+              placeholder={`${index + 1}번째 줄 (최대 20자)`}
+              value={options.titleLines[index]}
+              onChange={(event) => {
+                const titleLines: EditOptions['titleLines'] = [...options.titleLines];
+                titleLines[index] = Array.from(event.target.value).slice(0, 20).join('');
+                onChange({ ...options, titleLines });
+              }}
+            />
+          ))}
+        </fieldset>
+      )}
     </section>
   );
 }

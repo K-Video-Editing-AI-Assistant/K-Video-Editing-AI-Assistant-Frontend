@@ -173,6 +173,37 @@ test('render metadata GET retains relative file URL and stub flag', async () => 
   };
   assert.equal((await getRender('video-1', 'render-1')).isStub, true);
 });
+test('final render sends independent subtitle settings and titles only for shorts', async () => {
+  const { toRenderOptions } = load('src/pages/Edit/editOptions.ts');
+  const options = {
+    font: 'gowun_dodum',
+    size: 32,
+    bold: true,
+    box: true,
+    template: 'navy',
+    titleLines: [' 첫 줄 ', '두 번째 줄'],
+  };
+  const base = { recommendationId: 'rec-1', clips: [{ startSeconds: 0, endSeconds: 3 }] };
+  api.defaults.adapter = async (config) => {
+    assert.deepEqual(JSON.parse(config.data), {
+      ...base,
+      subtitleFont: 'gowun_dodum',
+      subtitleSize: 32,
+      subtitleBold: true,
+      subtitleBox: true,
+      shortsTemplate: 'navy',
+      titleLines: ['첫 줄', '두 번째 줄'],
+    });
+    return ok(config, { videoId: 'video-1', jobId: 'render-job' });
+  };
+  await createRender('video-1', { ...base, ...toRenderOptions(options) });
+  const landscape = toRenderOptions({ ...options, template: 'none' });
+  assert.equal(landscape.shortsTemplate, null);
+  assert.deepEqual(landscape.titleLines, []);
+  assert.deepEqual(toRenderOptions({ ...options, titleLines: ['  ', '제목'] }).titleLines, [
+    '제목',
+  ]);
+});
 test('playback and download resolve to API origin and preserve existing query', () => {
   assert.equal(renderFileUrl('/api/file'), `${API_BASE_URL}/api/file`);
   assert.equal(
