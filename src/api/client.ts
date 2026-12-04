@@ -3,7 +3,7 @@ import axios from 'axios';
 const configuredBaseUrl =
   import.meta.env.VITE_VERCEL_ENV === 'preview'
     ? '/'
-    : import.meta.env.VITE_API_BASE_URL || 'http://api.video-assistant.kro.kr';
+    : import.meta.env.VITE_API_BASE_URL || 'https://api.video-assistant.kro.kr';
 export const API_BASE_URL =
   configuredBaseUrl === '/' ? window.location.origin : configuredBaseUrl.replace(/\/$/, '');
 

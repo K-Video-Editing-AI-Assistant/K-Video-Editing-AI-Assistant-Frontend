@@ -35,7 +35,7 @@ function load(sourcePath) {
   return mod.exports;
 }
 const { api, unwrap, errorMessage, API_BASE_URL } = load('src/api/client.ts');
-const { uploadVideo } = load('src/api/videos.ts');
+const { getAnalysisTopics, uploadVideo } = load('src/api/videos.ts');
 const { waitForJob, getJob } = load('src/api/jobs.ts');
 const { getTranscript } = load('src/api/transcript.ts');
 const { createRecommendation, getRecommendation } = load('src/api/recommendations.ts');
@@ -126,6 +126,21 @@ test('transcript preserves fractional times and empty results', async () => {
   assert.deepEqual(await getTranscript('video-1'), segments);
   api.defaults.adapter = async (config) => ok(config, { segments: [] });
   assert.deepEqual(await getTranscript('video-1'), []);
+});
+test('analysis topics preserve the display title and search query for the uploaded video', async () => {
+  const videoId = 'video/1';
+  const { signal } = new AbortController();
+  const topics = [{ topicId: 'topic-1', title: '서버 배포', query: '서버 배포를 설명하는 장면' }];
+  api.defaults.adapter = async (config) => {
+    assert.equal(config.method, 'get');
+    assert.equal(config.url, '/api/videos/video%2F1/analysis');
+    assert.equal(config.signal, signal);
+    return ok(config, { videoId, topics });
+  };
+  assert.deepEqual(await getAnalysisTopics(videoId, signal), topics);
+
+  api.defaults.adapter = async (config) => ok(config, { videoId, topics: [] });
+  assert.deepEqual(await getAnalysisTopics(videoId, signal), []);
 });
 test('recommendation POST sends query and integer duration, including empty recommendations', async () => {
   api.defaults.adapter = async (config) => {
