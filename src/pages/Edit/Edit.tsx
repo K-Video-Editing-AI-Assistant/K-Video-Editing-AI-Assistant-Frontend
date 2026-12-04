@@ -9,8 +9,8 @@ import GeneratingModal from '@/components/common/GeneratingModal';
 import ClipTimeline from './ClipTimeline';
 import EditPreview from './EditPreview';
 import EditSettings from './EditSettings';
-import type { EditOptions } from './editOptions';
-import { renderSubtitleStyle, toRenderSubtitles } from './renderSubtitles';
+import { toRenderOptions, type EditOptions } from './editOptions';
+import { toRenderSubtitles } from './renderSubtitles';
 import type { Subtitle } from '@/types/subtitle';
 import { useSubtitleStore } from '@/store/useSubtitleStore';
 import StepLayout from '@/components/layouts/StepLayout';
@@ -35,12 +35,12 @@ function Edit() {
   const [subtitleError, setSubtitleError] = useState('');
   const [subtitleAttempt, setSubtitleAttempt] = useState(0);
   const [options, setOptions] = useState<EditOptions>({
-    font: 'Noto Sans KR',
+    font: 'black_han_sans',
     size: 24,
     bold: false,
     box: true,
     template: 'black',
-    title: '',
+    titleLines: ['', ''],
   });
   useEffect(() => {
     if (!videoId || savedSubtitles) return;
@@ -86,7 +86,7 @@ function Edit() {
     const input: RenderInput = {
       recommendationId: recommendation.recommendationId,
       clips,
-      subtitleStyle: renderSubtitleStyle(options),
+      ...toRenderOptions(options),
     };
     if (Object.keys(subtitleEdits).length > 0) {
       input.subtitles = toRenderSubtitles(clips, subtitles);

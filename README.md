@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-`.env.example`을 `.env.local`로 복사하고 `VITE_API_BASE_URL`을 설정합니다. 미설정 시 배포된 FastAPI 서버를 사용합니다. 프론트의 로컬/배포 Origin을 백엔드 CORS 허용 목록에 등록해야 합니다.
+`VITE_API_BASE_URL`의 기본값은 `https://api.video-assistant.kro.kr`입니다. 다른 서버를 사용하려면 `.env.example`을 `.env.local`로 복사하고 값을 변경합니다. 프론트의 Origin을 백엔드 CORS 허용 목록에 등록해야 합니다.
 
 Vercel Preview에서는 프리뷰 주소의 `/api/*`로 요청하고, `vercel.json`이 백엔드 HTTPS 주소로 전달합니다. Vercel에서 시스템 환경 변수 자동 노출을 껐다면 Preview 환경의 `VITE_API_BASE_URL`에 `/`를 설정합니다.
 
