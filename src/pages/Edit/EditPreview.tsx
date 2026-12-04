@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import type { Segment } from '@/types/segment';
 import type { Subtitle } from '@/types/subtitle';
-import { TEMPLATE_OPTIONS, type EditOptions } from './editOptions';
+import { SUBTITLE_FONTS, TEMPLATE_OPTIONS, toRenderOptions, type EditOptions } from './editOptions';
 
 type EditPreviewProps = {
   file: File;
@@ -27,6 +27,7 @@ export default function EditPreview({
     : subtitles.find(({ start, end }) => start <= time && time < end);
   const template = TEMPLATE_OPTIONS.find(({ value }) => value === options.template);
   const vertical = options.template !== 'none';
+  const { titleLines } = toRenderOptions(options);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -37,7 +38,7 @@ export default function EditPreview({
   }, [file, segment.start, segment.end]);
 
   const subtitleStyle = {
-    fontFamily: options.font === 'Noto Sans KR' ? 'var(--font-sans)' : options.font,
+    fontFamily: `"${SUBTITLE_FONTS[options.font].family}", var(--font-sans)`,
     fontSize: vertical ? options.size / 2 : options.size,
     fontWeight: options.bold ? 700 : 400,
   };
@@ -54,11 +55,15 @@ export default function EditPreview({
         {vertical && (
           <div
             className={clsx(
-              'flex h-[21.875%] items-center justify-center px-3 text-center text-sm font-bold break-words',
+              'flex h-[21.875%] flex-col items-center justify-center px-3 text-center text-sm break-words',
               options.template === 'white' ? 'text-ink' : 'text-fg',
             )}
           >
-            <span className='line-clamp-3'>{options.title}</span>
+            {titleLines.map((line, index) => (
+              <span key={index} className='w-full'>
+                {line}
+              </span>
+            ))}
           </div>
         )}
         <div className={clsx('relative min-h-0', vertical ? 'aspect-square' : 'h-full')}>

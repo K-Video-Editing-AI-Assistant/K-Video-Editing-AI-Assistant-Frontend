@@ -1,9 +1,11 @@
 import axios from 'axios';
 
-export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ||
-  'https://k-video-editing-ai-assistant-backend.fastapicloud.dev'
-).replace(/\/$/, '');
+const configuredBaseUrl =
+  import.meta.env.VITE_VERCEL_ENV === 'preview'
+    ? '/'
+    : import.meta.env.VITE_API_BASE_URL || 'https://api.video-assistant.kro.kr';
+export const API_BASE_URL =
+  configuredBaseUrl === '/' ? window.location.origin : configuredBaseUrl.replace(/\/$/, '');
 
 export const api = axios.create({ baseURL: API_BASE_URL, timeout: 120_000 });
 

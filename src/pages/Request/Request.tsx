@@ -1,7 +1,9 @@
 import { createRecommendation } from '@/api/recommendations';
 import { errorMessage } from '@/api/client';
+import { getAnalysisTopics } from '@/api/videos';
 import { useVideoDuration } from '@/hooks/useVideoDuration';
 import { useSegmentStore } from '@/store/useSegmentStore';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import StepLayout from '@/components/layouts/StepLayout';
@@ -17,20 +19,26 @@ const LENGTH_OPTIONS: { value: TargetLength; label: string }[] = [
   { value: 'none', label: '길이 제한 없음' },
 ];
 
-const SAMPLE_TOPICS = [
-  { label: '광합성 원리', query: '광합성의 원리를 설명하는 부분' },
-  { label: '탄소 저장 과정', query: '흡수한 탄소가 저장되는 과정을 설명하는 부분' },
-  { label: '산림의 역할', query: '산림의 역할을 설명하는 부분' },
-];
-
 function Request() {
   const navigate = useNavigate();
   const file = useUploadStore((state) => state.file);
-  const [selection, setSelection] = useState<string | null>(null);
+  const videoId = useUploadStore((state) => state.videoId);
+  const prepared = useUploadStore((state) => state.prepared);
+  const topicsQuery = useQuery({
+    queryKey: ['analysis-topics', videoId],
+    queryFn: videoId ? ({ signal }) => getAnalysisTopics(videoId, signal) : undefined,
+    enabled: Boolean(file && videoId && prepared),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const topics = topicsQuery.data ?? [];
+  const [selection, setSelection] = useState<{ topicId: string } | 'direct' | null>(null);
   const [directText, setDirectText] = useState('');
   const isDirectInput = selection === 'direct';
-  const onlyTopic = SAMPLE_TOPICS.length === 1 ? SAMPLE_TOPICS[0] : undefined;
-  const selectedTopic = SAMPLE_TOPICS.find(({ label }) => label === selection) ?? onlyTopic;
+  const onlyTopic = topics.length === 1 ? topics[0] : undefined;
+  const selectedTopic =
+    topics.find(({ topicId }) => selection !== 'direct' && selection?.topicId === topicId) ??
+    onlyTopic;
   const requestText = isDirectInput ? directText : (selectedTopic?.query ?? '');
   const requestInput = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -39,7 +47,6 @@ function Request() {
   // The chosen target length (1 minute is selected first, like the Figma design)
   const [targetLength, setTargetLength] = useState<TargetLength>('1m');
 
-  const videoId = useUploadStore((state) => state.videoId);
   const duration = useVideoDuration(file);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState('');
@@ -80,8 +87,7 @@ function Request() {
   };
 
   // No video (e.g. the page was refreshed): go back to the upload step
-  const prepared = useUploadStore((state) => state.prepared);
-  if (!file) {
+  if (!file || !videoId) {
     return <Navigate to='/upload' replace />;
   }
 
@@ -127,23 +133,44 @@ function Request() {
         )}
         <div className='grid items-center gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,384fr)]'>
           <div className='flex flex-col gap-4'>
-            <section aria-labelledby='sample-topics-heading' className='mb-5'>
-              <h2 id='sample-topics-heading' className='text-section font-bold'>
-                추천 주제 예시
+            <section aria-labelledby='analysis-topics-heading' className='mb-5'>
+              <h2 id='analysis-topics-heading' className='text-section font-bold'>
+                AI 추천 주제
               </h2>
               <p className='mt-2 mb-2 text-base text-muted'>
-                추천 주제를 고르거나 아래 입력란에 바로 작성하세요.
+                추천 주제를 고르거나 원하는 장면을 직접 입력하세요.
               </p>
+              {topicsQuery.isFetching && (
+                <p role='status' className='mb-2 text-sm text-muted'>
+                  추천 주제를 불러오는 중이에요.
+                </p>
+              )}
+              {topicsQuery.isError && !topicsQuery.isFetching && (
+                <p role='alert' className='mb-2 text-sm text-error'>
+                  추천 주제를 불러오지 못했어요.{' '}
+                  <button
+                    type='button'
+                    className='underline'
+                    disabled={isGenerating}
+                    onClick={() => void topicsQuery.refetch()}
+                  >
+                    다시 불러오기
+                  </button>
+                </p>
+              )}
+              {topicsQuery.isSuccess && topics.length === 0 && (
+                <p className='mb-2 text-sm text-muted'>추천 주제가 없어요.</p>
+              )}
               <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
-                {SAMPLE_TOPICS.map(({ label }) => (
+                {topics.map(({ topicId, title }) => (
                   <OptionButton
-                    key={label}
-                    selected={!isDirectInput && selectedTopic?.label === label}
+                    key={topicId}
+                    selected={!isDirectInput && selectedTopic?.topicId === topicId}
                     className='text-base!'
                     disabled={isGenerating}
-                    onClick={() => setSelection(label)}
+                    onClick={() => setSelection({ topicId })}
                   >
-                    {label}
+                    {title}
                   </OptionButton>
                 ))}
                 <OptionButton
