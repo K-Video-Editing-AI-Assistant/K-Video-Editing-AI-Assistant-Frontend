@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "http://api.video-assistant.kro.kr/api/:path*"
+      "destination": "https://api.video-assistant.kro.kr/api/:path*"
     },
     {
       "source": "/(.*)",
