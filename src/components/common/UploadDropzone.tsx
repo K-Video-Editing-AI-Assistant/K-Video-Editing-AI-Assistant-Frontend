@@ -56,34 +56,54 @@ function UploadDropzone({ inputRef, file, disabled, onFileSelect }: UploadDropzo
       onDragLeave={() => setIsDragging(false)}
       onDrop={handleDrop}
       className={clsx(
-        'mx-auto w-full overflow-hidden rounded-2xl border bg-surface',
+        'relative w-full overflow-hidden rounded-[20px] border bg-surface',
         file
-          ? 'max-w-200'
-          : 'flex h-65 flex-col items-center justify-center gap-4 px-4 text-center',
-        isDragging ? 'border-accent' : 'border-line',
+          ? ''
+          : 'flex min-h-100 flex-col items-center justify-center gap-5 border-dashed px-4 py-8 text-center',
+        isDragging ? 'border-accent bg-accent/5' : fileError ? 'border-error/60' : 'border-divider',
       )}
     >
       {file ? (
-        <VideoPreview file={file} className='block aspect-video w-full bg-black object-contain' />
+        <div className='relative'>
+          <VideoPreview
+            file={file}
+            className='block aspect-video max-h-120 w-full bg-black object-contain'
+          />
+          {disabled && (
+            <div role='status' className='absolute inset-0 grid place-items-center bg-black/50'>
+              <span className='rounded-full border border-accent/50 bg-bg/80 px-4 py-2 text-sm font-bold text-accent'>
+                업로드 중…
+              </span>
+            </div>
+          )}
+        </div>
       ) : (
         <>
-          <span aria-hidden='true' className='text-title text-accent'>
-            ↑
-          </span>
-          <p className='text-section font-bold'>여기에 영상을 끌어다 놓으세요</p>
-          <p className='text-base text-muted'>MP4 · 영상 파일 1개 · 최대 250 MiB</p>
-          <Button
-            variant='secondary'
-            className='w-40 px-0'
-            disabled={disabled}
-            onClick={() => inputRef.current?.click()}
+          <span
+            aria-hidden='true'
+            className={clsx(
+              'grid size-22 place-items-center rounded-3xl text-3xl',
+              fileError ? 'bg-error/10 text-error' : 'bg-accent/10 text-accent',
+            )}
           >
-            파일 선택
+            {fileError ? '!' : '↑'}
+          </span>
+          <p className='text-section font-bold'>
+            {isDragging ? '여기에 놓으면 파일이 선택돼요' : '여기에 영상을 끌어다 놓으세요'}
+          </p>
+          <p className='text-sm text-muted'>
+            <span className='mr-2 rounded-md border border-divider bg-raised px-2 py-1 text-xs font-bold text-fg'>
+              MP4
+            </span>
+            영상 파일 1개 · 최대 250 MiB
+          </p>
+          <Button disabled={disabled} onClick={() => inputRef.current?.click()}>
+            {fileError ? '다른 파일 선택' : '파일 선택'}
           </Button>
         </>
       )}
       {fileError && (
-        <p role='alert' className='px-3 py-2 text-center text-error'>
+        <p role='alert' className='rounded-lg bg-error/10 px-3 py-2 text-center text-sm text-error'>
           {fileError}
         </p>
       )}

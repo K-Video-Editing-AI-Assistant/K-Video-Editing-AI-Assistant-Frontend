@@ -58,24 +58,27 @@ function Upload() {
       currentStep={1}
       title='영상을 업로드하세요'
       leftAction={
-        <Button
-          variant='secondary'
-          className='sm:w-48 sm:px-0'
-          disabled={isUploading}
-          onClick={() => setIsLeaveOpen(true)}
-        >
+        <Button variant='secondary' disabled={isUploading} onClick={() => setIsLeaveOpen(true)}>
           프로젝트 나가기
         </Button>
       }
       rightAction={
-        <Button className='sm:w-48 sm:px-0' disabled={!file || isUploading} onClick={handleUpload}>
-          {isUploading ? '업로드 중…' : '자막 추출 시작'}
-        </Button>
+        <>
+          {!file && (
+            <p className='text-xs text-muted'>영상을 올리면 자막 추출을 시작할 수 있어요</p>
+          )}
+          <Button disabled={!file || isUploading} onClick={handleUpload}>
+            {isUploading ? '업로드 중…' : '자막 추출 시작'}
+          </Button>
+        </>
       }
     >
-      <div className='flex flex-col gap-6 pb-8'>
+      <div className='flex flex-col gap-4 pb-8'>
         {error && (
-          <p role='alert' className='text-error'>
+          <p
+            role='alert'
+            className='rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
+          >
             {error}
           </p>
         )}

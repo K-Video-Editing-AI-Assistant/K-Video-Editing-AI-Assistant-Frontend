@@ -4,6 +4,7 @@ import clsx from 'clsx';
 
 // Width of the card. Matches the Figma modals (640 / 720 / 960 / 1080 px).
 const WIDTHS = {
+  compact: 'max-w-120',
   sm: 'max-w-160',
   md: 'max-w-180',
   lg: 'max-w-240',
@@ -52,14 +53,18 @@ function Modal({
         // Clicks inside the card must not reach the dark background below
         onClick={(event) => event.stopPropagation()}
         className={clsx(
-          'flex max-h-full w-full flex-col gap-6 rounded-2xl border border-line bg-surface p-8',
+          'flex max-h-full w-full flex-col border bg-surface',
           WIDTHS[width],
+          width === 'compact'
+            ? 'gap-4 rounded-[20px] border-divider p-6'
+            : 'gap-6 rounded-2xl border-line p-8',
         )}
       >
         <div className='flex items-center justify-between'>
           <h2
             className={clsx(
-              'text-2xl leading-9 font-bold',
+              'font-bold',
+              width === 'compact' ? 'text-lg leading-7' : 'text-2xl leading-9',
               titleTone === 'error' ? 'text-error' : 'text-fg',
             )}
           >
@@ -79,7 +84,16 @@ function Modal({
         {/* min-h-0 + overflow-y-auto let long content scroll inside the card */}
         <div className='min-h-0 flex-1 overflow-y-auto'>{children}</div>
 
-        {footer && <div className='flex justify-end gap-4'>{footer}</div>}
+        {footer && (
+          <div
+            className={clsx(
+              'flex justify-end gap-4',
+              width === 'compact' && 'gap-2.5 [&>button]:flex-1',
+            )}
+          >
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );
