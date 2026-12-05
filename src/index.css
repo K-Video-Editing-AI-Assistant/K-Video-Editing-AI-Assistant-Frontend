@@ -5,6 +5,8 @@
   /* Colors */
   --color-bg: #111111; /* App background */
   --color-surface: #1b1b1b; /* Cards and panels */
+  --color-sidebar: #161616;
+  --color-divider: #2a2a2a;
   --color-raised: #252525; /* Buttons and boxes */
   --color-line: #373737; /* Borders */
   --color-fg: #f8f8f8; /* Default text */
