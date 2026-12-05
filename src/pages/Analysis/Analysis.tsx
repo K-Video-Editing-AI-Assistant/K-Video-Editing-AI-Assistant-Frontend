@@ -12,9 +12,21 @@ import { useVideoDuration } from '@/hooks/useVideoDuration';
 import { useUploadStore } from '@/store/useUploadStore';
 import { formatDuration } from '@/utils/formatDuration';
 
-function analysisMessage(job: JobStatus | undefined) {
-  if (job?.state === 'queued') return '분석을 기다리고 있어요';
-  if (job?.state !== 'running') return '분석 상태를 확인하고 있어요';
+const waitingStatus = {
+  title: '분석을 기다리고 있어요',
+  label: '분석 대기 중',
+  description: '차례가 되면 자동으로 시작해요.',
+};
+
+function analysisStatus(job: JobStatus | undefined) {
+  if (job?.state === 'queued') return waitingStatus;
+  if (job?.state !== 'running') {
+    return {
+      title: '분석 상태를 확인하고 있어요',
+      label: '상태 확인 중',
+      description: '분석이 끝나면 자동으로 다음 단계로 넘어가요.',
+    };
+  }
 
   const stage = job.stage
     ?.trim()
@@ -23,21 +35,35 @@ function analysisMessage(job: JobStatus | undefined) {
   switch (stage) {
     case 'queued':
     case 'pending':
-      return '분석을 기다리고 있어요';
+      return waitingStatus;
     case 'extract_audio':
     case 'audio_extraction':
-      return '영상에서 음성을 추출하고 있어요';
+      return {
+        title: '영상에서 음성을 추출하고 있어요',
+        label: '음성 추출 중',
+        description: '영상의 소리를 분리해 자막을 만들 준비를 해요.',
+      };
     case 'transcribe':
     case 'transcribing':
     case 'transcription':
     case 'speech_recognition':
-      return '자막 추출 중';
+      return {
+        title: '자막을 추출하고 있어요',
+        label: '자막 추출 중',
+        description: '영상 속 음성을 텍스트로 바꾸고 있어요.',
+      };
     case 'preprocessing':
-      return '자막 전처리 중';
-    case 'analyzing':
-      return '영상 분석 중';
+      return {
+        title: '추출한 자막을 정리하고 있어요',
+        label: '자막 전처리 중',
+        description: '영상의 내용을 분석할 수 있도록 자막을 다듬고 있어요.',
+      };
     default:
-      return '영상을 분석하고 있어요';
+      return {
+        title: '영상을 분석하고 있어요',
+        label: '영상 분석 중',
+        description: '영상 내용을 파악해 추천 주제를 준비하고 있어요.',
+      };
   }
 }
 
@@ -91,21 +117,22 @@ function Analysis() {
   const uploading = !jobId && uploadError === null;
   const analysisFailed = Boolean(error) || job?.state === 'failed';
   const showProgress = uploadError === null && !analysisFailed && job?.state !== 'succeeded';
+  const status = analysisStatus(job);
   const progressLabel = uploading
     ? uploadProgress === undefined
       ? '업로드 중'
       : uploadProgress === 100
         ? '서버 응답을 기다리는 중'
         : `업로드 중 ${uploadProgress}%`
-    : analysisMessage(job);
+    : status.label;
   const title =
     uploadError !== null
       ? '영상을 준비하지 못했어요'
       : uploading
-        ? '영상 업로드 중'
+        ? '영상을 업로드하고 있어요'
         : analysisFailed
           ? '자막을 추출하지 못했어요'
-          : analysisMessage(job);
+          : status.title;
 
   return (
     <StepLayout
@@ -115,8 +142,10 @@ function Analysis() {
         uploadError !== null
           ? '선택한 영상으로 다시 시도할 수 있어요.'
           : uploading
-            ? '영상을 준비하고 있어요'
-            : ''
+            ? '업로드가 끝나면 자동으로 자막 추출을 시작해요.'
+            : analysisFailed
+              ? ''
+              : status.description
       }
       leftAction={
         <Button variant='secondary' disabled={uploading} onClick={() => navigate('/upload')}>
