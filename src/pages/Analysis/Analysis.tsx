@@ -7,6 +7,7 @@ import AnalysisFailedModal from '@/components/common/AnalysisFailedModal';
 import StepLayout from '@/components/layouts/StepLayout';
 import VideoPreview from '@/components/common/VideoPreview';
 import Button from '@/components/ui/Button';
+import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { useUploadStore } from '@/store/useUploadStore';
 
 function analysisMessage(job: JobStatus | undefined) {
@@ -118,10 +119,7 @@ function Analysis() {
       <div className='flex flex-col gap-5 pt-6 pb-8'>
         {showProgress && (
           <div className='flex justify-center' role='status' aria-label={title}>
-            <span
-              aria-hidden='true'
-              className='size-9 rounded-full border-[3px] border-raised border-t-accent motion-safe:animate-spin'
-            />
+            <LoadingSpinner />
           </div>
         )}
         <div className='overflow-hidden rounded-[20px] border border-divider'>

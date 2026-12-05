@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import StepLayout from '@/components/layouts/StepLayout';
 import Button from '@/components/ui/Button';
+import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import VideoPreview from '@/components/common/VideoPreview';
 import clsx from 'clsx';
 import type { ButtonHTMLAttributes } from 'react';
 import { useUploadStore } from '@/store/useUploadStore';
@@ -131,6 +133,27 @@ function Request() {
 
   if (!prepared) return <Navigate to='/analysis' replace />;
 
+  if (isGenerating) {
+    return (
+      <StepLayout currentStep={3} title='영상에서 어떤 부분을 뽑을까요?' description=''>
+        <div className='relative mb-8 overflow-hidden rounded-[20px] border border-divider'>
+          <VideoPreview file={file} className='block aspect-video max-h-120 min-h-64 w-full' />
+          <div className='absolute inset-0 grid place-items-center bg-black/65 p-4'>
+            <div role='status' className='flex flex-col items-center gap-4 text-center'>
+              <LoadingSpinner />
+              <p className='text-lg font-bold text-white'>추천 구간을 찾고 있어요</p>
+            </div>
+          </div>
+        </div>
+      </StepLayout>
+    );
+  }
+
+  const canGenerate =
+    Boolean(requestText.trim()) &&
+    requestText.trim().length <= 2000 &&
+    (targetLength !== 'none' || Boolean(duration));
+
   return (
     <StepLayout
       currentStep={3}
@@ -142,42 +165,31 @@ function Request() {
       }
       rightAction={
         <>
-          {isGenerating && (
-            <p role='status' className='text-xs text-muted'>
-              자막에서 요청과 맞는 구간을 찾고 있어요
-            </p>
-          )}
-          {!isGenerating && !requestText.trim() && (
+          {!requestText.trim() && (
             <p className='text-xs text-muted'>
               {isDirectInput ? '원하는 장면을 입력해 주세요' : '주제를 하나 골라 주세요'}
             </p>
           )}
-          <Button
-            disabled={
-              isGenerating ||
-              !requestText.trim() ||
-              requestText.trim().length > 2000 ||
-              (targetLength === 'none' && !duration)
-            }
-            onClick={() => void handleGenerate(requestText)}
-          >
-            {isGenerating
-              ? '추천 구간 찾는 중…'
-              : onlyTopic && !isDirectInput
-                ? '편집으로 건너뛰기'
-                : '추천 구간 생성'}
+          <Button disabled={!canGenerate} onClick={() => void handleGenerate(requestText)}>
+            {onlyTopic && !isDirectInput ? '편집으로 건너뛰기' : '추천 구간 생성'}
           </Button>
         </>
       }
     >
       <div className='flex flex-col gap-4 pt-4 pb-12 xl:pt-30'>
         {error && (
-          <p
-            role='alert'
-            className='rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
-          >
-            {error}
-          </p>
+          <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error/40 bg-error/10 px-4 py-3'>
+            <p role='alert' className='text-sm text-error'>
+              {error}
+            </p>
+            <Button
+              variant='secondary'
+              disabled={!canGenerate}
+              onClick={() => void handleGenerate(requestText)}
+            >
+              다시 시도
+            </Button>
+          </div>
         )}
         <div className='grid items-start gap-6 md:grid-cols-[minmax(0,600fr)_minmax(0,320fr)]'>
           <section
@@ -209,7 +221,6 @@ function Request() {
                   key={label}
                   type='button'
                   aria-pressed={isDirectInput === direct}
-                  disabled={isGenerating}
                   className={clsx(
                     'min-h-10 cursor-pointer rounded-[9px] border px-2 text-sm disabled:cursor-not-allowed',
                     isDirectInput === direct
@@ -246,7 +257,6 @@ function Request() {
                     <button
                       type='button'
                       className='underline'
-                      disabled={isGenerating}
                       onClick={() => void topicsQuery.refetch()}
                     >
                       다시 불러오기
@@ -263,7 +273,6 @@ function Request() {
                     <SceneOption
                       key={topicId}
                       selected={!isDirectInput && selectedTopic?.topicId === topicId}
-                      disabled={isGenerating}
                       onClick={() => setSelection({ topicId })}
                     >
                       {title}
@@ -281,7 +290,6 @@ function Request() {
                   id='scene-request'
                   ref={requestInput}
                   maxLength={2000}
-                  disabled={isGenerating}
                   value={directText}
                   onChange={(event) => setDirectText(event.target.value)}
                   placeholder='예: 탄소를 흡수하는 원리를 설명하는 부분'
@@ -311,7 +319,6 @@ function Request() {
               <SceneOption
                 key={option.value}
                 indicatorSide='right'
-                disabled={isGenerating}
                 selected={targetLength === option.value}
                 onClick={() => setTargetLength(option.value)}
               >
