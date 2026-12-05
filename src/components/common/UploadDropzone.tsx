@@ -6,21 +6,20 @@ import Button from '@/components/ui/Button';
 
 type UploadDropzoneProps = {
   inputRef: RefObject<HTMLInputElement | null>;
-  disabled: boolean;
   file: File | null;
   onFileSelect: (file: File) => void; // Called when the user picks a valid video
 };
 
 const MAX_UPLOAD_BYTES = 250 * 1024 * 1024;
 
-function UploadDropzone({ inputRef, file, disabled, onFileSelect }: UploadDropzoneProps) {
+function UploadDropzone({ inputRef, file, onFileSelect }: UploadDropzoneProps) {
   // True while a file is being dragged over the box
   const [isDragging, setIsDragging] = useState(false);
   const [fileError, setFileError] = useState('');
 
   // Only pass video files on to the parent
   const handleFile = (file: File | undefined) => {
-    if (disabled || !file) return;
+    if (!file) return;
     if (!file.name.toLowerCase().endsWith('.mp4')) {
       setFileError('MP4 파일을 선택해 주세요.');
       return;
@@ -47,7 +46,7 @@ function UploadDropzone({ inputRef, file, disabled, onFileSelect }: UploadDropzo
 
   const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault(); // Required, otherwise the browser refuses drops
-    if (!disabled) setIsDragging(true);
+    setIsDragging(true);
   };
 
   return (
@@ -64,19 +63,10 @@ function UploadDropzone({ inputRef, file, disabled, onFileSelect }: UploadDropzo
       )}
     >
       {file ? (
-        <div className='relative'>
-          <VideoPreview
-            file={file}
-            className='block aspect-video max-h-120 w-full bg-black object-contain'
-          />
-          {disabled && (
-            <div role='status' className='absolute inset-0 grid place-items-center bg-black/50'>
-              <span className='rounded-full border border-accent/50 bg-bg/80 px-4 py-2 text-sm font-bold text-accent'>
-                업로드 중…
-              </span>
-            </div>
-          )}
-        </div>
+        <VideoPreview
+          file={file}
+          className='block aspect-video max-h-120 w-full bg-black object-contain'
+        />
       ) : (
         <>
           <span
@@ -97,7 +87,7 @@ function UploadDropzone({ inputRef, file, disabled, onFileSelect }: UploadDropzo
             </span>
             영상 파일 1개 · 최대 250 MiB
           </p>
-          <Button disabled={disabled} onClick={() => inputRef.current?.click()}>
+          <Button onClick={() => inputRef.current?.click()}>
             {fileError ? '다른 파일 선택' : '파일 선택'}
           </Button>
         </>
@@ -110,7 +100,6 @@ function UploadDropzone({ inputRef, file, disabled, onFileSelect }: UploadDropzo
       <input
         ref={inputRef}
         type='file'
-        disabled={disabled}
         accept='.mp4,video/mp4'
         className='hidden'
         onChange={handleChange}

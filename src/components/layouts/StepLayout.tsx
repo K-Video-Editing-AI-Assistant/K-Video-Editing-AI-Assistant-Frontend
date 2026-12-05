@@ -12,12 +12,20 @@ const STEP_DESCRIPTIONS = [
 type StepLayoutProps = {
   currentStep: number; // 1 to 5
   title: string; // Page title shown at the top of the content
+  description?: string;
   children: ReactNode; // Whatever the page puts inside this layout
   leftAction?: ReactNode; // Footer left side (usually the "previous" button)
   rightAction?: ReactNode; // Footer right side (usually the main action button)
 };
 
-function StepLayout({ currentStep, title, children, leftAction, rightAction }: StepLayoutProps) {
+function StepLayout({
+  currentStep,
+  title,
+  description,
+  children,
+  leftAction,
+  rightAction,
+}: StepLayoutProps) {
   return (
     <div className='flex min-h-dvh flex-col lg:flex-row'>
       <StepHeader currentStep={currentStep} />
@@ -29,7 +37,9 @@ function StepLayout({ currentStep, title, children, leftAction, rightAction }: S
               STEP {String(currentStep).padStart(2, '0')}
             </p>
             <h1 className='text-[28px] leading-tight font-bold'>{title}</h1>
-            <p className='mt-3 text-sm text-muted'>{STEP_DESCRIPTIONS[currentStep - 1]}</p>
+            <p className='mt-3 text-sm text-muted'>
+              {description ?? STEP_DESCRIPTIONS[currentStep - 1]}
+            </p>
           </div>
           {children}
         </main>

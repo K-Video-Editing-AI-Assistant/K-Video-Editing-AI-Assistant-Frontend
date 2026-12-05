@@ -1,25 +1,74 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { errorMessage } from '@/api/client';
-import { waitForJob } from '@/api/jobs';
+import { waitForJob, type JobStatus } from '@/api/jobs';
+import { uploadVideo } from '@/api/videos';
 import AnalysisFailedModal from '@/components/common/AnalysisFailedModal';
 import StepLayout from '@/components/layouts/StepLayout';
 import VideoPreview from '@/components/common/VideoPreview';
 import Button from '@/components/ui/Button';
-import ProgressBar from '@/components/ui/ProgressBar';
 import { useUploadStore } from '@/store/useUploadStore';
+
+function analysisMessage(job: JobStatus | undefined) {
+  if (job?.state === 'queued') return '분석을 기다리고 있어요';
+  if (job?.state !== 'running') return '분석 상태를 확인하고 있어요';
+
+  const stage = job.stage
+    ?.trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  switch (stage) {
+    case 'queued':
+    case 'pending':
+      return '분석을 기다리고 있어요';
+    case 'extract_audio':
+    case 'audio_extraction':
+      return '영상에서 음성을 추출하고 있어요';
+    case 'transcribe':
+    case 'transcribing':
+    case 'transcription':
+    case 'speech_recognition':
+      return '자막 추출 중';
+    case 'preprocessing':
+      return '자막 전처리 중';
+    case 'analyzing':
+      return '영상 분석 중';
+    default:
+      return '영상을 분석하고 있어요';
+  }
+}
 
 function Analysis() {
   const navigate = useNavigate();
-  const { file, jobId, prepared, setFile, setPrepared } = useUploadStore();
-  const [progress, setProgress] = useState(0);
+  const { file, jobId, prepared, setFile, setPrepared, setUploaded } = useUploadStore();
+  const [job, setJob] = useState<JobStatus>();
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!file || jobId || uploadError !== null) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    // Let Strict Mode clean up its initial effect before sending the upload.
+    queueMicrotask(() => {
+      if (signal.aborted) return;
+      void uploadVideo(file, signal)
+        .then((result) => {
+          if (!signal.aborted) setUploaded(result);
+        })
+        .catch((cause: unknown) => {
+          if (!signal.aborted) setUploadError(errorMessage(cause));
+        });
+    });
+    return () => controller.abort();
+  }, [file, jobId, setUploaded, uploadError]);
 
   useEffect(() => {
     if (!file || !jobId || prepared) return;
     const controller = new AbortController();
-    void waitForJob(jobId, controller.signal, (job) => setProgress(job.progress))
+    void waitForJob(jobId, controller.signal, setJob)
       .then(() => {
+        if (controller.signal.aborted) return;
         setPrepared(true);
         navigate('/request', { replace: true });
       })
@@ -29,52 +78,63 @@ function Analysis() {
     return () => controller.abort();
   }, [file, jobId, prepared, setPrepared, navigate]);
 
-  if (!file || !jobId) return <Navigate to='/upload' replace />;
+  if (!file) return <Navigate to='/upload' replace />;
   if (prepared) return <Navigate to='/request' replace />;
+
+  const uploading = !jobId && uploadError === null;
+  const analysisFailed = Boolean(error) || job?.state === 'failed';
+  const showProgress = uploadError === null && !analysisFailed && job?.state !== 'succeeded';
+  const title =
+    uploadError !== null
+      ? '영상을 준비하지 못했어요'
+      : uploading
+        ? '영상 업로드 중'
+        : analysisFailed
+          ? '자막을 추출하지 못했어요'
+          : analysisMessage(job);
 
   return (
     <StepLayout
       currentStep={2}
-      title='자막 추출 중 . .'
+      title={title}
+      description={
+        uploadError !== null
+          ? '선택한 영상으로 다시 시도할 수 있어요.'
+          : uploading
+            ? '영상을 준비하고 있어요'
+            : ''
+      }
       leftAction={
-        <Button variant='secondary' onClick={() => navigate('/upload')}>
+        <Button variant='secondary' disabled={uploading} onClick={() => navigate('/upload')}>
           이전 단계
         </Button>
       }
       rightAction={
-        <>
-          <p className='text-xs text-muted'>분석이 끝나면 다음 단계로 넘어갈 수 있어요</p>
-          <Button disabled>분석 중…</Button>
-        </>
+        uploadError !== null ? (
+          <Button onClick={() => setUploadError(null)}>다시 시도</Button>
+        ) : undefined
       }
     >
       <div className='flex flex-col gap-5 pt-6 pb-8'>
-        <div className='relative overflow-hidden rounded-[20px] border border-divider'>
-          <VideoPreview file={file} className='block aspect-video max-h-100 w-full' />
-          {!error && (
-            <span className='absolute top-5 left-5 rounded-full border border-accent/50 bg-bg/80 px-3.5 py-2 text-xs font-bold'>
-              자막 추출 중
-            </span>
-          )}
-        </div>
-        <section
-          aria-label='자막 추출 진행률'
-          className='space-y-4 rounded-2xl border border-divider bg-surface px-6 py-5'
-        >
-          <div className='flex flex-wrap items-center justify-between gap-2'>
-            <div>
-              <h2 className='font-bold'>
-                {error ? '자막을 추출하지 못했어요' : '자막을 추출하고 있어요'}
-              </h2>
-              <p className='text-xs text-muted'>음성을 인식해 문장 단위 자막을 만듭니다.</p>
-            </div>
-            <p className='text-2xl font-bold text-accent tabular-nums'>
-              {Math.round(Math.min(100, Math.max(0, progress)))}
-              <span className='ml-0.5 text-xs'>%</span>
-            </p>
+        {showProgress && (
+          <div className='flex justify-center' role='status' aria-label={title}>
+            <span
+              aria-hidden='true'
+              className='size-9 rounded-full border-[3px] border-raised border-t-accent motion-safe:animate-spin'
+            />
           </div>
-          <ProgressBar value={progress} />
-        </section>
+        )}
+        <div className='overflow-hidden rounded-[20px] border border-divider'>
+          <VideoPreview file={file} className='block aspect-video max-h-100 w-full' />
+        </div>
+        {uploadError !== null && (
+          <p
+            role='alert'
+            className='rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
+          >
+            {uploadError}
+          </p>
+        )}
       </div>
       {error && (
         <AnalysisFailedModal
