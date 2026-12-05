@@ -13,6 +13,7 @@ export type SubtitleFont =
   | 'nanum_myeongjo';
 export type RenderInput = {
   recommendationId: string;
+  topicId?: string;
   clips: TimeRange[];
   subtitleStyle?: 'basic' | 'bold' | 'box';
   subtitles?: (TimeRange & { text: string })[] | null;
@@ -21,7 +22,9 @@ export type RenderInput = {
   subtitleBold?: boolean;
   subtitleBox?: boolean;
   shortsTemplate?: 'black' | 'white' | 'navy' | null;
+  templateColor?: string;
   titleLines?: string[];
+  titleLineRuns?: { text: string; color?: string }[][];
 };
 export async function createRender(videoId: string, input: RenderInput, signal?: AbortSignal) {
   const response = await api.post<ApiResponse<{ videoId: string; jobId: string }>>(

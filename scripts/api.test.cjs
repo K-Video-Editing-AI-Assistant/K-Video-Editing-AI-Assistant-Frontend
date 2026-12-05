@@ -42,6 +42,35 @@ const { createRecommendation, getRecommendation } = load('src/api/recommendation
 const { createRender, getRender, toTimeRanges, renderFileUrl, downloadRenderFile } =
   load('src/api/renders.ts');
 const { AxiosError } = require('axios');
+const { previewCaptions } = load('src/pages/Edit/previewCaptions.ts');
+
+test('preview highlights backend keywords across a line break without a word limit', () => {
+  const clip = { start: 0, end: 2 };
+  const subtitles = [{ id: '1', start: 0, end: 2, text: '진짜 좋은 소식 오늘 공개!' }];
+  const [first, second] = previewCaptions(subtitles, clip, 13, null, ['좋은', '소식', '오늘 공개']);
+  assert.deepEqual([first.start, first.end, second.start, second.end], [0, 1.45, 1.45, 2]);
+  assert.deepEqual(
+    [...first.words, ...second.words].map(({ color }) => color),
+    ['#fff', '#ff4d2e', '#ff4d2e', '#ff4d2e', '#ff4d2e'],
+  );
+});
+
+test('quiet keywords stay red and loud non-keywords stay white', () => {
+  const audio = new Float32Array(64000).fill(0.5);
+  audio.fill(0.01, 32000);
+  const captions = previewCaptions(
+    [
+      { id: '1', start: 0, end: 2, text: '반면 진짜' },
+      { id: '2', start: 2, end: 4, text: '취업 현황' },
+    ],
+    { start: 0, end: 4 },
+    16,
+    audio,
+    ['반면', '취업'],
+  );
+  assert.deepEqual(captions[0].words.map(({ color }) => color), ['#fff', '#fff']);
+  assert.deepEqual(captions[1].words[0], { text: '취업', opacity: 159 / 255, color: '#ff4d2e' });
+});
 const ok = (config, data) => ({
   config,
   data: { success: true, data, error: null },
@@ -196,7 +225,7 @@ test('final render sends independent subtitle settings and titles only for short
     bold: true,
     box: true,
     template: 'navy',
-    titleLines: [' 첫 줄 ', '두 번째 줄'],
+    title: ' 첫 줄 \n두 번째 줄',
   };
   const base = { recommendationId: 'rec-1', clips: [{ startSeconds: 0, endSeconds: 3 }] };
   api.defaults.adapter = async (config) => {
@@ -215,9 +244,31 @@ test('final render sends independent subtitle settings and titles only for short
   const landscape = toRenderOptions({ ...options, template: 'none' });
   assert.equal(landscape.shortsTemplate, null);
   assert.deepEqual(landscape.titleLines, []);
-  assert.deepEqual(toRenderOptions({ ...options, titleLines: ['  ', '제목'] }).titleLines, [
-    '제목',
+  assert.deepEqual(toRenderOptions({ ...options, title: '  \n제목' }).titleLines, ['제목']);
+});
+test('recommended titles prefill two renderable lines while direct input stays blank', () => {
+  const { formatRecommendedTitle, isTitleValid } = load('src/pages/Edit/editOptions.ts');
+  assert.equal(formatRecommendedTitle(''), '');
+  assert.equal(formatRecommendedTitle('하루의 작은 발견'), '하루의\n작은 발견');
+
+  const title = formatRecommendedTitle('가'.repeat(50));
+  assert.equal(title, `${'가'.repeat(20)}\n${'가'.repeat(19)}…`);
+  assert.equal(isTitleValid({ template: 'black', title }), true);
+});
+test('selected title colors follow unchanged text and stay local to the preview', () => {
+  const { previewTitleLines, updateTitle, toRenderOptions } = load('src/pages/Edit/editOptions.ts');
+  const options = {
+    template: 'black',
+    title: '첫 줄\n다음 제목',
+    titleColors: [undefined, undefined, undefined, undefined, '#ffe500', '#ffe500'],
+  };
+  const edited = updateTitle(options, '새 첫 줄\n다음 제목');
+  assert.deepEqual(previewTitleLines(edited)[1], [
+    { text: '다음', color: '#ffe500' },
+    { text: ' 제목', color: undefined },
   ]);
+  assert.deepEqual(toRenderOptions(edited).titleLines, ['새 첫 줄', '다음 제목']);
+  assert.equal('titleColors' in toRenderOptions(edited), false);
 });
 test('playback and download resolve to API origin and preserve existing query', () => {
   assert.equal(renderFileUrl('/api/file'), `${API_BASE_URL}/api/file`);
