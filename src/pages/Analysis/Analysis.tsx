@@ -8,7 +8,9 @@ import StepLayout from '@/components/layouts/StepLayout';
 import VideoPreview from '@/components/common/VideoPreview';
 import Button from '@/components/ui/Button';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import { useVideoDuration } from '@/hooks/useVideoDuration';
 import { useUploadStore } from '@/store/useUploadStore';
+import { formatDuration } from '@/utils/formatDuration';
 
 function analysisMessage(job: JobStatus | undefined) {
   if (job?.state === 'queued') return '분석을 기다리고 있어요';
@@ -42,7 +44,9 @@ function analysisMessage(job: JobStatus | undefined) {
 function Analysis() {
   const navigate = useNavigate();
   const { file, jobId, prepared, setFile, setPrepared, setUploaded } = useUploadStore();
+  const duration = useVideoDuration(file);
   const [job, setJob] = useState<JobStatus>();
+  const [uploadProgress, setUploadProgress] = useState<number>();
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -53,7 +57,9 @@ function Analysis() {
     // Let Strict Mode clean up its initial effect before sending the upload.
     queueMicrotask(() => {
       if (signal.aborted) return;
-      void uploadVideo(file, signal)
+      void uploadVideo(file, signal, (percent) => {
+        if (!signal.aborted) setUploadProgress(percent);
+      })
         .then((result) => {
           if (!signal.aborted) setUploaded(result);
         })
@@ -85,6 +91,13 @@ function Analysis() {
   const uploading = !jobId && uploadError === null;
   const analysisFailed = Boolean(error) || job?.state === 'failed';
   const showProgress = uploadError === null && !analysisFailed && job?.state !== 'succeeded';
+  const progressLabel = uploading
+    ? uploadProgress === undefined
+      ? '업로드 중'
+      : uploadProgress === 100
+        ? '서버 응답을 기다리는 중'
+        : `업로드 중 ${uploadProgress}%`
+    : analysisMessage(job);
   const title =
     uploadError !== null
       ? '영상을 준비하지 못했어요'
@@ -112,18 +125,37 @@ function Analysis() {
       }
       rightAction={
         uploadError !== null ? (
-          <Button onClick={() => setUploadError(null)}>다시 시도</Button>
+          <Button
+            onClick={() => {
+              setUploadProgress(undefined);
+              setUploadError(null);
+            }}
+          >
+            다시 시도
+          </Button>
         ) : undefined
       }
     >
       <div className='flex flex-col gap-5 pt-6 pb-8'>
-        {showProgress && (
-          <div className='flex justify-center' role='status' aria-label={title}>
-            <LoadingSpinner />
-          </div>
-        )}
-        <div className='overflow-hidden rounded-[20px] border border-divider'>
-          <VideoPreview file={file} className='block aspect-video max-h-100 w-full' />
+        <div className='relative isolate overflow-hidden rounded-[20px] border border-divider'>
+          <VideoPreview
+            file={file}
+            className='block aspect-video max-h-120 w-full bg-black object-contain'
+          />
+          {showProgress && (
+            <div
+              role='status'
+              className='absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/65 px-4 text-center text-white'
+            >
+              <LoadingSpinner />
+              <p className='text-lg font-bold tabular-nums sm:text-xl'>{progressLabel}</p>
+            </div>
+          )}
+          {duration !== null && (
+            <span className='absolute right-4 bottom-4 rounded-md bg-black/75 px-2 py-1 text-xs font-bold text-white tabular-nums'>
+              {formatDuration(duration)}
+            </span>
+          )}
         </div>
         {uploadError !== null && (
           <p
