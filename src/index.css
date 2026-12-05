@@ -35,3 +35,19 @@ body {
   color: var(--color-fg);
   font-family: var(--font-sans);
 }
+
+.video-frame {
+  aspect-ratio: 12 / 9;
+  width: min(100%, clamp(216px, calc((100dvh - 460px) * 4 / 3), 640px));
+  margin-inline: auto;
+}
+
+@media (min-width: 64rem) {
+  .video-frame {
+    width: min(100%, clamp(240px, calc((100dvh - 330px) * 4 / 3), 640px));
+  }
+
+  .video-frame-edit {
+    width: min(100%, clamp(200px, calc((100dvh - 420px) * 4 / 3), 640px));
+  }
+}

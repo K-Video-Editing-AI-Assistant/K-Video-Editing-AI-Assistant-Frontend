@@ -29,7 +29,10 @@ function VideoPreview({ file, startAt = 0.1, className }: VideoPreviewProps) {
       ref={videoRef}
       muted
       preload='metadata'
-      className={clsx('bg-surface object-cover', className ?? 'aspect-video w-full rounded-2xl')}
+      className={clsx(
+        'bg-surface object-cover',
+        className ?? 'video-frame rounded-2xl object-contain',
+      )}
     />
   );
 }

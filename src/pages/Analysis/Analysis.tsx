@@ -137,11 +137,8 @@ function Analysis() {
       }
     >
       <div className='flex flex-col gap-5 pt-6 pb-8'>
-        <div className='relative isolate overflow-hidden rounded-[20px] border border-divider'>
-          <VideoPreview
-            file={file}
-            className='block aspect-video max-h-120 w-full bg-black object-contain'
-          />
+        <div className='video-frame relative isolate overflow-hidden rounded-[20px] border border-divider'>
+          <VideoPreview file={file} className='block size-full bg-black object-contain' />
           {showProgress && (
             <div
               role='status'

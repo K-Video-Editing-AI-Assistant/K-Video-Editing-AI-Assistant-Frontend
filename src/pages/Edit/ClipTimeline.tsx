@@ -31,7 +31,7 @@ function ClipThumbnail({ file, start }: { file: File; start: number }) {
       muted
       playsInline
       preload='metadata'
-      className='pointer-events-none h-17.5 w-full rounded-lg bg-raised object-cover'
+      className='pointer-events-none aspect-4/3 w-full rounded-lg bg-raised object-contain'
     />
   );
 }
@@ -71,7 +71,7 @@ export default function ClipTimeline({
       </p>
       <ul ref={listRef} className='flex gap-3 overflow-x-auto pb-1'>
         {segments.map((segment, index) => (
-          <li key={segment.id} data-clip-id={segment.id} className='w-46 shrink-0'>
+          <li key={segment.id} data-clip-id={segment.id} className='w-28 shrink-0'>
             <button
               type='button'
               aria-pressed={activeId === segment.id}

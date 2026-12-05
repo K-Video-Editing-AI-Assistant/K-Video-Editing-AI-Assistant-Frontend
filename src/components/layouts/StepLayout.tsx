@@ -31,8 +31,8 @@ function StepLayout({
       <StepHeader currentStep={currentStep} />
 
       <div className='flex min-w-0 flex-1 flex-col'>
-        <main className='flex-1 px-5 pt-8 lg:pt-14 xl:px-12'>
-          <div className='mb-8'>
+        <main className='flex-1 px-5 pt-8 lg:pt-14 xl:px-12 [@media(max-height:800px)]:pt-5'>
+          <div className='mb-8 [@media(max-height:800px)]:mb-4'>
             <p className='mb-2 text-xs font-bold tracking-[0.1em] text-accent'>
               STEP {String(currentStep).padStart(2, '0')}
             </p>
@@ -44,7 +44,7 @@ function StepLayout({
           {children}
         </main>
 
-        <footer className='flex min-h-22 flex-wrap items-center justify-between gap-3 border-t border-divider px-5 py-5 xl:px-12'>
+        <footer className='flex min-h-22 flex-wrap items-center justify-between gap-3 border-t border-divider px-5 py-5 xl:px-12 [@media(max-height:800px)]:min-h-16 [@media(max-height:800px)]:py-3'>
           <div>{leftAction}</div>
           <div className='ml-auto flex flex-wrap items-center gap-4'>{rightAction}</div>
         </footer>
