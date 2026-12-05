@@ -42,6 +42,41 @@ const { createRecommendation, getRecommendation } = load('src/api/recommendation
 const { createRender, getRender, toTimeRanges, renderFileUrl, downloadRenderFile } =
   load('src/api/renders.ts');
 const { AxiosError } = require('axios');
+const { previewCaptions } = load('src/pages/Edit/previewCaptions.ts');
+
+test('shorts preview splits and emphasizes the same caption words as renderer v3', () => {
+  const clip = { start: 0, end: 2 };
+  const subtitles = [{ id: '1', start: 0, end: 2, text: '진짜 좋은 소식 오늘 공개!' }];
+  const [renderedLine] = previewCaptions(subtitles, clip, 15, null);
+  assert.deepEqual([renderedLine.start, renderedLine.end], [0, 2]);
+  assert.deepEqual(
+    renderedLine.words.map(({ size }) => size),
+    [140, 100, 100, 100, 140],
+  );
+  const [first, second] = previewCaptions(subtitles, clip, 13, null);
+  assert.deepEqual([first.start, first.end, second.start, second.end], [0, 1.45, 1.45, 2]);
+  assert.deepEqual(
+    first.words.map(({ size }) => size),
+    [140, 100, 100, 100],
+  );
+  assert.equal(second.words[0].color, '#ff4d2e');
+});
+
+test('quiet captions use the renderer color and size without lexical emphasis', () => {
+  const audio = new Float32Array(64000).fill(0.5);
+  audio.fill(0.01, 32000);
+  const captions = previewCaptions(
+    [
+      { id: '1', start: 0, end: 2, text: '보통 목소리' },
+      { id: '2', start: 2, end: 4, text: '진짜 조용히' },
+    ],
+    { start: 0, end: 4 },
+    16,
+    audio,
+  );
+  assert.equal(captions[1].quiet, true);
+  assert.deepEqual(captions[1].words[0], { text: '진짜', size: 65, color: '#a8c4e0' });
+});
 const ok = (config, data) => ({
   config,
   data: { success: true, data, error: null },

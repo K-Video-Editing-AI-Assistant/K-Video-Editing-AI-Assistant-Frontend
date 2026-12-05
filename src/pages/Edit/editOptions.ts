@@ -12,11 +12,40 @@ export const SUBTITLE_FONTS = {
 } satisfies Record<SubtitleFont, { label: string; family: string }>;
 
 export const TEMPLATE_OPTIONS = [
-  { value: 'none', label: '없음', color: 'transparent' },
-  { value: 'black', label: '블랙', color: '#111111' },
-  { value: 'white', label: '화이트', color: '#f8f8f8' },
-  { value: 'navy', label: '네이비', color: '#123451' },
+  { value: 'none', label: '없음', color: 'transparent', title: [], box: '#000000af' },
+  {
+    value: 'black',
+    label: '블랙',
+    color: '#000000',
+    title: ['#ffffff', '#ffe500'],
+    box: '#ffffff7f',
+  },
+  {
+    value: 'white',
+    label: '화이트',
+    color: '#ffffff',
+    title: ['#000000', '#e61e1e'],
+    box: '#000000af',
+  },
+  {
+    value: 'navy',
+    label: '네이비',
+    color: '#14213d',
+    title: ['#ffffff', '#ffe500'],
+    box: '#ffffff7f',
+  },
 ] as const;
+
+export const SUBTITLE_FONT_FIT: Record<SubtitleFont, number> = {
+  black_han_sans: 1,
+  do_hyeon: 0.95,
+  jua: 0.98,
+  sunflower: 0.78,
+  bagel: 1.24,
+  gowun_dodum: 1.17,
+  nanum_gothic: 0.86,
+  nanum_myeongjo: 0.91,
+};
 
 export type EditOptions = {
   font: SubtitleFont;

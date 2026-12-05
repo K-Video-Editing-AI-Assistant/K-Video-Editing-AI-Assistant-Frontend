@@ -1,8 +1,16 @@
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Segment } from '@/types/segment';
 import type { Subtitle } from '@/types/subtitle';
-import { SUBTITLE_FONTS, TEMPLATE_OPTIONS, toRenderOptions, type EditOptions } from './editOptions';
+import {
+  SUBTITLE_FONTS,
+  SUBTITLE_FONT_FIT,
+  TEMPLATE_OPTIONS,
+  toRenderOptions,
+  type EditOptions,
+} from './editOptions';
+
+import { previewCaptions, readPreviewAudio } from './previewCaptions';
 
 type EditPreviewProps = {
   file: File;
@@ -22,12 +30,40 @@ export default function EditPreview({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [time, setTime] = useState(segment.start);
   const [draft, setDraft] = useState<{ id: string; text: string }>();
+  const [audio, setAudio] = useState<Float32Array | null>(null);
+  const { titleLines, subtitleFont, subtitleBold, subtitleBox, subtitleSize, shortsTemplate } =
+    toRenderOptions(options);
+  const vertical = shortsTemplate !== null;
+  const template = TEMPLATE_OPTIONS.find(({ value }) => value === options.template);
+  const width = vertical ? 720 : 640;
+  const scale = vertical ? 1.65 : 1;
+  const captions = useMemo(
+    () =>
+      previewCaptions(
+        subtitles,
+        segment,
+        Math.max(4, Math.floor(((vertical ? 13 : 16) * 28) / subtitleSize)),
+        audio,
+      ),
+    [subtitles, segment, vertical, subtitleSize, audio],
+  );
+  const cue = captions.find(({ start, end }) => start <= time && time < end);
   const subtitle = draft
     ? subtitles.find(({ id }) => id === draft.id)
-    : subtitles.find(({ start, end }) => start <= time && time < end);
-  const template = TEMPLATE_OPTIONS.find(({ value }) => value === options.template);
-  const vertical = options.template !== 'none';
-  const { titleLines } = toRenderOptions(options);
+    : (cue?.subtitle ??
+      subtitles.find(({ start, end, text }) => !text.trim() && start <= time && time < end));
+
+  const hasSubtitles = subtitles.length > 0;
+  useEffect(() => {
+    if (!hasSubtitles) return;
+    let active = true;
+    void readPreviewAudio(file).then((samples) => {
+      if (active) setAudio(samples);
+    });
+    return () => {
+      active = false;
+    };
+  }, [file, hasSubtitles]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -37,10 +73,44 @@ export default function EditPreview({
     return () => URL.revokeObjectURL(url);
   }, [file, segment.start, segment.end]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let frame = 0;
+    const update = () => {
+      setTime(video.currentTime);
+      if (!video.paused) frame = requestAnimationFrame(update);
+    };
+    const stop = () => cancelAnimationFrame(frame);
+    const start = () => {
+      stop();
+      update();
+    };
+    video.addEventListener('play', start);
+    video.addEventListener('pause', stop);
+    return () => {
+      stop();
+      video.removeEventListener('play', start);
+      video.removeEventListener('pause', stop);
+    };
+  }, []);
+
+  const units = (px: number) => `${(px / width) * 100}cqw`;
+  const outline = ((3 * subtitleSize) / 28) * scale;
   const subtitleStyle = {
-    fontFamily: `"${SUBTITLE_FONTS[options.font].family}", var(--font-sans)`,
-    fontSize: vertical ? options.size / 2 : options.size,
-    fontWeight: options.bold ? 700 : 400,
+    fontFamily: `"${SUBTITLE_FONTS[subtitleFont].family}", var(--font-sans)`,
+    fontSize: units(Math.round(subtitleSize * SUBTITLE_FONT_FIT[subtitleFont] * scale)),
+    fontWeight: subtitleBold ? 700 : 400,
+    opacity: cue
+      ? Math.max(
+          0,
+          Math.min(
+            1,
+            (time - cue.start) / (cue.quiet ? 0.2 : 0.15),
+            (cue.end - time) / (cue.quiet ? 0.12 : 0.1),
+          ),
+        ) * (cue.quiet ? 159 / 255 : 1)
+      : 1,
   };
 
   return (
@@ -61,103 +131,127 @@ export default function EditPreview({
       </div>
       <div
         className={clsx(
-          'flex h-full min-w-0 flex-col justify-center overflow-hidden',
-          vertical ? 'aspect-[9/16] max-w-full border border-divider shadow-xl' : 'w-full',
+          '@container relative max-h-full max-w-full overflow-hidden',
+          vertical ? 'aspect-[9/16] h-full shadow-xl' : 'aspect-video w-full',
         )}
         style={vertical ? { backgroundColor: template?.color } : undefined}
       >
-        {vertical && (
+        {vertical &&
+          titleLines.map((line, index) => (
+            <span
+              key={index}
+              className='pointer-events-none absolute inset-x-0 z-10 text-center leading-none whitespace-nowrap'
+              style={{
+                top: `${([245, 330][index] / 1280) * 100}%`,
+                fontFamily: '"Black Han Sans", var(--font-sans)',
+                fontSize: units(72),
+                color: template?.title[index],
+                WebkitTextStroke: `${units(2)} ${template?.color}`,
+                paintOrder: 'stroke fill',
+              }}
+            >
+              {line}
+            </span>
+          ))}
+        <video
+          ref={videoRef}
+          controls
+          playsInline
+          preload='metadata'
+          aria-label='선택 구간 영상 미리보기'
+          className='absolute inset-0 h-full w-full object-contain'
+          onTimeUpdate={(event) => {
+            const video = event.currentTarget;
+            if (video.currentTime > segment.end) {
+              video.pause();
+              video.currentTime = segment.end;
+            }
+            setTime(video.currentTime);
+          }}
+          onSeeked={(event) => {
+            const video = event.currentTarget;
+            if (video.currentTime < segment.start) video.currentTime = segment.start;
+          }}
+        />
+        {subtitle && (
           <div
-            className={clsx(
-              'flex h-[21.875%] flex-col items-center justify-center px-3 text-center text-sm font-bold break-words',
-              options.template === 'white' ? 'text-ink' : 'text-fg',
-            )}
+            className='absolute z-10 text-center'
+            style={{
+              insetInline: units(20),
+              ...(vertical ? { top: '68.125%' } : { bottom: '5%' }),
+            }}
           >
-            {titleLines.map((line, index) => (
-              <span key={index} className='w-full'>
-                {line}
-              </span>
-            ))}
+            {draft ? (
+              <form
+                className='mx-auto flex w-full max-w-sm flex-wrap justify-end gap-1 rounded-lg border border-accent bg-surface p-2'
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  onEditSubtitle(draft.id, draft.text.trim());
+                  setDraft(undefined);
+                }}
+              >
+                <input
+                  maxLength={2000}
+                  ref={(input) => input?.focus()}
+                  aria-label='자막 문구'
+                  className='w-full min-w-0 rounded border border-divider bg-bg px-2 py-1 text-sm focus:border-accent focus:outline-none'
+                  value={draft.text}
+                  onChange={(event) => setDraft({ ...draft, text: event.target.value })}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') setDraft(undefined);
+                  }}
+                />
+                <span className='mr-auto text-[10px] text-muted'>Enter 저장 · Esc 취소</span>
+                <button type='button' className='px-1 text-xs' onClick={() => setDraft(undefined)}>
+                  취소
+                </button>
+                <button type='submit' className='px-1 text-xs text-accent'>
+                  적용
+                </button>
+              </form>
+            ) : (
+              <button
+                type='button'
+                aria-label={`자막 수정: ${subtitle.text || '빈 자막'}`}
+                className={clsx(
+                  'max-w-full cursor-pointer leading-tight wrap-break-word text-white hover:outline hover:outline-accent focus-visible:outline-accent',
+                )}
+                style={{
+                  ...subtitleStyle,
+                  backgroundColor: subtitleBox ? template?.box : undefined,
+                  padding: subtitleBox ? units(outline) : undefined,
+                  WebkitTextStroke: `${units(outline * 2)} #151515`,
+                  paintOrder: 'stroke fill',
+                  textShadow: `0 ${units(outline / 2)} ${units(outline)} #0009`,
+                }}
+                onClick={() => {
+                  videoRef.current?.pause();
+                  setDraft({ id: subtitle.id, text: subtitle.text });
+                }}
+              >
+                {cue
+                  ? cue.words.map(({ text, size, color }, index) => {
+                      const initialSize = cue.quiet ? size : Math.floor(size * 0.92);
+                      const elapsed = Math.max(0, Math.min(1, (time - cue.start) / 0.18));
+                      return (
+                        <span key={index}>
+                          {index > 0 && ' '}
+                          <span
+                            style={{
+                              color,
+                              fontSize: `${initialSize + (size - initialSize) * elapsed}%`,
+                            }}
+                          >
+                            {text}
+                          </span>
+                        </span>
+                      );
+                    })
+                  : '✎'}
+              </button>
+            )}
           </div>
         )}
-        <div className={clsx('relative min-h-0', vertical ? 'aspect-square' : 'h-full')}>
-          <video
-            ref={videoRef}
-            controls
-            playsInline
-            preload='metadata'
-            aria-label='선택 구간 영상 미리보기'
-            className={clsx('h-full w-full bg-black', vertical ? 'object-cover' : 'object-contain')}
-            onTimeUpdate={(event) => {
-              const video = event.currentTarget;
-              if (video.currentTime > segment.end) {
-                video.pause();
-                video.currentTime = segment.end;
-              }
-              setTime(video.currentTime);
-            }}
-            onSeeked={(event) => {
-              const video = event.currentTarget;
-              if (video.currentTime < segment.start) video.currentTime = segment.start;
-            }}
-          />
-          {subtitle && (
-            <div className='absolute inset-x-2 bottom-12 text-center' style={subtitleStyle}>
-              {draft ? (
-                <form
-                  className='mx-auto flex w-full max-w-sm flex-wrap justify-end gap-1 rounded-lg border border-accent bg-surface p-2'
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    onEditSubtitle(draft.id, draft.text.trim());
-                    setDraft(undefined);
-                  }}
-                >
-                  <input
-                    maxLength={2000}
-                    ref={(input) => input?.focus()}
-                    aria-label='자막 문구'
-                    className='w-full min-w-0 rounded border border-divider bg-bg px-2 py-1 text-sm focus:border-accent focus:outline-none'
-                    value={draft.text}
-                    onChange={(event) => setDraft({ ...draft, text: event.target.value })}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') setDraft(undefined);
-                    }}
-                  />
-                  <span className='mr-auto text-[10px] text-muted'>Enter 저장 · Esc 취소</span>
-                  <button
-                    type='button'
-                    className='px-1 text-xs'
-                    onClick={() => setDraft(undefined)}
-                  >
-                    취소
-                  </button>
-                  <button type='submit' className='px-1 text-xs text-accent'>
-                    적용
-                  </button>
-                </form>
-              ) : (
-                <button
-                  type='button'
-                  aria-label={`자막 수정: ${subtitle.text || '빈 자막'}`}
-                  className={clsx(
-                    'max-w-full cursor-pointer rounded-md border border-accent/60 px-2 py-1 wrap-break-word text-white text-shadow-[0_1px_3px_#000] hover:border-accent focus-visible:border-accent',
-                    options.box && 'bg-bg/85',
-                  )}
-                  onClick={() => {
-                    videoRef.current?.pause();
-                    setDraft({ id: subtitle.id, text: subtitle.text });
-                  }}
-                >
-                  {subtitle.text}{' '}
-                  <span aria-hidden='true' className='text-accent'>
-                    ✎
-                  </span>
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-        {vertical && <div className='h-[21.875%]' />}
       </div>
     </section>
   );

@@ -3,7 +3,7 @@ import { getTranscript } from '@/api/transcript';
 import { waitForJob } from '@/api/jobs';
 import { createRender, toTimeRanges, type RenderInput } from '@/api/renders';
 import { useRenderStore } from '@/store/useRenderStore';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import GeneratingModal from '@/components/common/GeneratingModal';
 import ClipTimeline from './ClipTimeline';
@@ -64,11 +64,14 @@ function Edit() {
     return () => controller.abort();
   }, [videoId, savedSubtitles, subtitleAttempt]);
 
-  const subtitles: Subtitle[] =
-    savedSubtitles?.map((subtitle) => ({
-      ...subtitle,
-      text: subtitleEdits[subtitle.id] ?? subtitle.text,
-    })) ?? [];
+  const subtitles = useMemo<Subtitle[]>(
+    () =>
+      savedSubtitles?.map((subtitle) => ({
+        ...subtitle,
+        text: subtitleEdits[subtitle.id] ?? subtitle.text,
+      })) ?? [],
+    [savedSubtitles, subtitleEdits],
+  );
 
   const recommendation = useSegmentStore((state) => state.recommendation);
   const [isGenerating, setIsGenerating] = useState(false);
