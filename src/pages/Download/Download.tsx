@@ -72,7 +72,7 @@ function Download() {
         {!result && !error && (
           <div
             role='status'
-            className='video-frame grid place-items-center rounded-[20px] border border-divider bg-surface p-5 text-sm text-muted'
+            className='grid aspect-video max-h-125 place-items-center rounded-[20px] border border-divider bg-surface p-5 text-sm text-muted'
           >
             생성 결과를 불러오는 중…
           </div>
@@ -96,12 +96,12 @@ function Download() {
         )}
         {result && (
           <>
-            <div className='video-frame relative overflow-hidden rounded-[20px] border border-divider'>
+            <div className='relative overflow-hidden rounded-[20px] border border-divider'>
               <video
                 controls
                 playsInline
                 src={renderFileUrl(result.fileUrl)}
-                className='block size-full bg-black object-contain'
+                className='block aspect-video max-h-125 w-full bg-black object-contain'
                 aria-label='생성된 영상'
               />
               {!result.isStub && (

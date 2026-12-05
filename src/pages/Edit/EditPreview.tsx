@@ -151,7 +151,7 @@ export default function EditPreview({
     <>
       <section
         aria-label='미리보기'
-        className='video-frame video-frame-edit relative flex items-center justify-center overflow-hidden rounded-[20px] border border-divider bg-surface px-3 pt-10 pb-3'
+        className='relative flex h-110 items-center justify-center overflow-hidden rounded-[20px] border border-divider bg-surface px-5 pt-12 pb-5 xl:pt-5'
       >
         <div className='pointer-events-none absolute top-4 left-5 z-10 text-xs'>
           <p className='font-bold text-muted'>미리보기</p>
@@ -167,7 +167,7 @@ export default function EditPreview({
         <div
           className={clsx(
             '@container relative max-h-full max-w-full overflow-hidden',
-            vertical ? 'aspect-[9/16] h-full shadow-xl' : 'aspect-video h-full',
+            vertical ? 'aspect-[9/16] h-full shadow-xl' : 'aspect-video w-full',
           )}
           style={vertical ? { backgroundColor: template?.color } : undefined}
         >

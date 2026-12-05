@@ -34,11 +34,8 @@ function AnalysisFailedModal({
     >
       <div className='flex flex-col gap-4'>
         {/* overflow-hidden keeps the blurred edges inside the rounded box */}
-        <div className='relative mx-auto aspect-4/3 w-full max-w-48 overflow-hidden rounded-lg'>
-          <VideoPreview
-            file={file}
-            className='block size-full object-contain blur-sm brightness-50'
-          />
+        <div className='relative overflow-hidden rounded-lg'>
+          <VideoPreview file={file} className='h-38 w-full blur-sm brightness-50' />
           <div className='absolute inset-0 flex items-center justify-center'>
             <span
               aria-hidden='true'

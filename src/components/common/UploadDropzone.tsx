@@ -55,30 +55,33 @@ function UploadDropzone({ inputRef, file, onFileSelect }: UploadDropzoneProps) {
       onDragLeave={() => setIsDragging(false)}
       onDrop={handleDrop}
       className={clsx(
-        'video-frame relative overflow-hidden rounded-[20px] border bg-surface',
+        'relative w-full overflow-hidden rounded-[20px] border bg-surface',
         file
           ? ''
-          : 'flex flex-col items-center justify-center gap-2 border-dashed p-3 text-center sm:gap-3',
+          : 'flex min-h-100 flex-col items-center justify-center gap-5 border-dashed px-4 py-8 text-center',
         isDragging ? 'border-accent bg-accent/5' : fileError ? 'border-error/60' : 'border-divider',
       )}
     >
       {file ? (
-        <VideoPreview file={file} className='block size-full bg-black object-contain' />
+        <VideoPreview
+          file={file}
+          className='block aspect-video max-h-120 w-full bg-black object-contain'
+        />
       ) : (
         <>
           <span
             aria-hidden='true'
             className={clsx(
-              'grid size-10 shrink-0 place-items-center rounded-xl text-xl sm:size-12',
+              'grid size-22 place-items-center rounded-3xl text-3xl',
               fileError ? 'bg-error/10 text-error' : 'bg-accent/10 text-accent',
             )}
           >
             {fileError ? '!' : '↑'}
           </span>
-          <p className='text-sm font-bold sm:text-base'>
+          <p className='text-section font-bold'>
             {isDragging ? '여기에 놓으면 파일이 선택돼요' : '여기에 영상을 끌어다 놓으세요'}
           </p>
-          <p className='text-xs text-muted'>
+          <p className='text-sm text-muted'>
             <span className='mr-2 rounded-md border border-divider bg-raised px-2 py-1 text-xs font-bold text-fg'>
               MP4
             </span>
@@ -90,10 +93,7 @@ function UploadDropzone({ inputRef, file, onFileSelect }: UploadDropzoneProps) {
         </>
       )}
       {fileError && (
-        <p
-          role='alert'
-          className='absolute inset-x-0 bottom-0 bg-bg/95 px-3 py-1 text-center text-xs text-error'
-        >
+        <p role='alert' className='rounded-lg bg-error/10 px-3 py-2 text-center text-sm text-error'>
           {fileError}
         </p>
       )}

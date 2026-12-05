@@ -136,8 +136,8 @@ function Request() {
   if (isGenerating) {
     return (
       <StepLayout currentStep={3} title='영상에서 어떤 부분을 뽑을까요?' description=''>
-        <div className='video-frame relative mb-8 overflow-hidden rounded-[20px] border border-divider'>
-          <VideoPreview file={file} className='block size-full bg-black object-contain' />
+        <div className='relative mb-8 overflow-hidden rounded-[20px] border border-divider'>
+          <VideoPreview file={file} className='block aspect-video max-h-120 min-h-64 w-full' />
           <div className='absolute inset-0 grid place-items-center bg-black/65 p-4'>
             <div role='status' className='flex flex-col items-center gap-4 text-center'>
               <LoadingSpinner />
