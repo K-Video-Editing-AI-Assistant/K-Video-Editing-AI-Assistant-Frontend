@@ -11,6 +11,12 @@ export const SUBTITLE_FONTS = {
   nanum_myeongjo: { label: '나눔명조', family: 'Nanum Myeongjo' },
 } satisfies Record<SubtitleFont, { label: string; family: string }>;
 
+export const SUBTITLE_BOLD_FONTS: ReadonlySet<SubtitleFont> = new Set([
+  'sunflower',
+  'nanum_gothic',
+  'nanum_myeongjo',
+]);
+
 export const TEMPLATE_OPTIONS = [
   { value: 'none', label: '없음', color: 'transparent', title: [], box: '#000000af' },
   {
@@ -147,19 +153,15 @@ export function isTitleValid({ template, title }: EditOptions) {
 }
 
 export function toRenderOptions(options: EditOptions) {
+  const lines = options.template === 'none' ? [] : previewTitleLines(options);
   return {
     subtitleFont: options.font,
     subtitleSize: options.size,
-    subtitleBold: options.bold,
+    subtitleBold: SUBTITLE_BOLD_FONTS.has(options.font) && options.bold,
     subtitleBox: options.box,
     shortsTemplate: options.template === 'none' ? null : options.template,
-    titleLines:
-      options.template === 'none'
-        ? []
-        : options.title
-            .split('\n')
-            .slice(0, 2)
-            .map((line) => line.trim())
-            .filter(Boolean),
+    templateColor: options.template === 'none' ? undefined : options.templateColor,
+    titleLines: lines.map((line) => line.map(({ text }) => text).join('')),
+    titleLineRuns: lines.some((line) => line.some(({ color }) => color)) ? lines : undefined,
   } satisfies Partial<RenderInput>;
 }

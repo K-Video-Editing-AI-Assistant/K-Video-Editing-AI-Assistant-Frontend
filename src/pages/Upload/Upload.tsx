@@ -26,11 +26,6 @@ function Upload() {
     <StepLayout
       currentStep={1}
       title='영상을 업로드하세요'
-      leftAction={
-        <Button variant='secondary' onClick={() => setIsLeaveOpen(true)}>
-          프로젝트 나가기
-        </Button>
-      }
       rightAction={
         <>
           {!file && (

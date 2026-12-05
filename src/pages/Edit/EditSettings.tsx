@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import OptionButton from '@/components/ui/OptionButton';
-import { SUBTITLE_FONTS, TEMPLATE_OPTIONS, type EditOptions, type TitleColor } from './editOptions';
+import { SUBTITLE_BOLD_FONTS, SUBTITLE_FONTS, TEMPLATE_OPTIONS, type EditOptions, type TitleColor } from './editOptions';
 
 const fieldClass =
   'mt-2 w-full rounded-[10px] border border-divider bg-bg px-3 text-sm text-fg focus:border-accent/70 focus:outline-none';
@@ -176,33 +176,35 @@ export default function EditSettings({
           </select>
         </label>
       </div>
-      {(['bold', 'box'] as const).map((field) => (
-        <fieldset key={field}>
-          <legend className='mb-2 text-xs text-muted'>
-            {field === 'bold' ? '자막 굵기' : '배경 박스'}
-          </legend>
-          <div className='grid grid-cols-2 gap-1 rounded-xl border border-divider bg-bg p-1'>
-            {(field === 'bold' ? ['보통', '굵게'] : ['있음', '없음']).map((label, index) => {
-              const value = field === 'bold' ? index === 1 : index === 0;
-              return (
-                <OptionButton
-                  key={label}
-                  size='compact'
-                  selected={options[field] === value}
-                  className={
-                    options[field] === value
-                      ? 'h-8.5!'
-                      : 'h-8.5! border-transparent! bg-transparent! font-medium!'
-                  }
-                  onClick={() => onChange({ ...options, [field]: value })}
-                >
-                  {label}
-                </OptionButton>
-              );
-            })}
-          </div>
-        </fieldset>
-      ))}
+      {(['bold', 'box'] as const)
+        .filter((field) => field !== 'bold' || SUBTITLE_BOLD_FONTS.has(options.font))
+        .map((field) => (
+          <fieldset key={field}>
+            <legend className='mb-2 text-xs text-muted'>
+              {field === 'bold' ? '자막 굵기' : '배경 박스'}
+            </legend>
+            <div className='grid grid-cols-2 gap-1 rounded-xl border border-divider bg-bg p-1'>
+              {(field === 'bold' ? ['보통', '굵게'] : ['있음', '없음']).map((label, index) => {
+                const value = field === 'bold' ? index === 1 : index === 0;
+                return (
+                  <OptionButton
+                    key={label}
+                    size='compact'
+                    selected={options[field] === value}
+                    className={
+                      options[field] === value
+                        ? 'h-8.5!'
+                        : 'h-8.5! border-transparent! bg-transparent! font-medium!'
+                    }
+                    onClick={() => onChange({ ...options, [field]: value })}
+                  >
+                    {label}
+                  </OptionButton>
+                );
+              })}
+            </div>
+          </fieldset>
+        ))}
       <fieldset>
         <legend className='mb-2 text-xs text-muted'>템플릿 색상</legend>
         <div className='flex flex-wrap items-center gap-2'>

@@ -153,7 +153,8 @@ export default function EditPreview({
   const subtitleStyle = {
     fontFamily: `"${SUBTITLE_FONTS[subtitleFont].family}", var(--font-sans)`,
     fontSize: units(Math.round(subtitleSize * SUBTITLE_FONT_FIT[subtitleFont] * scale)),
-    fontWeight: subtitleBold ? 700 : 400,
+    fontWeight: subtitleBold ? 700 : subtitleFont === 'sunflower' ? 500 : 400,
+    fontSynthesis: 'none',
     opacity: cue ? Math.max(0, Math.min(1, (time - cue.start) / 0.15, (cue.end - time) / 0.1)) : 1,
   };
 

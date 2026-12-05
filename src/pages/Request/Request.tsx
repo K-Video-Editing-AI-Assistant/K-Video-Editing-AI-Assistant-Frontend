@@ -159,11 +159,6 @@ function Request() {
     <StepLayout
       currentStep={3}
       title='영상에서 어떤 부분을 뽑을까요?'
-      leftAction={
-        <Button variant='secondary' onClick={() => navigate('/analysis')}>
-          이전 단계
-        </Button>
-      }
       rightAction={
         <>
           {!requestText.trim() && (

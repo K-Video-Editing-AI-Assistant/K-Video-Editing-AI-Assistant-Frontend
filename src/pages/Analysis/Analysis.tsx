@@ -147,11 +147,6 @@ function Analysis() {
               ? ''
               : status.description
       }
-      leftAction={
-        <Button variant='secondary' disabled={uploading} onClick={() => navigate('/upload')}>
-          이전 단계
-        </Button>
-      }
       rightAction={
         uploadError !== null ? (
           <Button
