@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { getVideoAnalysis } from '@/api/videos';
 import { errorMessage } from '@/api/client';
 import { getTranscript } from '@/api/transcript';
 import { waitForJob } from '@/api/jobs';
@@ -115,6 +117,18 @@ function Edit() {
   );
 
   const recommendation = useSegmentStore((state) => state.recommendation);
+  const selectedTopicId = useSegmentStore((state) => state.selectedTopicId);
+  const { data: highlightWords } = useQuery({
+    queryKey: ['edit-keywords', videoId, recommendation?.recommendationId, selectedTopicId],
+    queryFn: async ({ signal }) => {
+      if (!videoId || !selectedTopicId) return [];
+      const { suggestedKeywords = [] } = await getVideoAnalysis(videoId, signal);
+      return suggestedKeywords
+        .filter(({ topicIds }) => topicIds.includes(selectedTopicId))
+        .map(({ keyword }) => keyword);
+    },
+    enabled: Boolean(videoId && recommendation?.videoId === videoId && selectedTopicId),
+  });
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
@@ -130,6 +144,7 @@ function Edit() {
     const clips = toTimeRanges(ordered);
     const input: RenderInput = {
       recommendationId: recommendation.recommendationId,
+      topicId: selectedTopicId,
       clips,
       ...toRenderOptions(options),
     };
@@ -224,6 +239,7 @@ function Edit() {
               titleValid={titleValid}
               onChangeOptions={setOptions}
               subtitles={subtitles}
+              highlightWords={highlightWords}
               onEditSubtitle={(id, text) => setSubtitleEdits((edits) => ({ ...edits, [id]: text }))}
             />
           ) : (
@@ -254,13 +270,15 @@ function Edit() {
               </button>
             </p>
           )}
-          <ClipTimeline
-            file={file}
-            segments={editSegments}
-            activeId={activeSegment?.id}
-            onSelect={setActiveId}
-            onReorder={reorderInEdit}
-          />
+          {editSegments.length > 1 && (
+            <ClipTimeline
+              file={file}
+              segments={editSegments}
+              activeId={activeSegment?.id}
+              onSelect={setActiveId}
+              onReorder={reorderInEdit}
+            />
+          )}
         </div>
         <EditSettings
           options={options}

@@ -23,6 +23,7 @@ type EditPreviewProps = {
   titleValid: boolean;
   onChangeOptions: (options: EditOptions) => void;
   subtitles: Subtitle[];
+  highlightWords?: string[];
   onEditSubtitle: (id: string, text: string) => void;
 };
 
@@ -34,6 +35,7 @@ export default function EditPreview({
   titleValid,
   onChangeOptions,
   subtitles,
+  highlightWords,
   onEditSubtitle,
 }: EditPreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -66,8 +68,9 @@ export default function EditPreview({
         segment,
         Math.max(4, Math.floor(((vertical ? 13 : 16) * 28) / subtitleSize)),
         audio,
+        highlightWords,
       ),
-    [subtitles, segment, vertical, subtitleSize, audio],
+    [subtitles, segment, vertical, subtitleSize, audio, highlightWords],
   );
   const cue = captions.find(({ start, end }) => start <= time && time < end);
   const subtitle = editingSubtitleId
@@ -151,16 +154,7 @@ export default function EditPreview({
     fontFamily: `"${SUBTITLE_FONTS[subtitleFont].family}", var(--font-sans)`,
     fontSize: units(Math.round(subtitleSize * SUBTITLE_FONT_FIT[subtitleFont] * scale)),
     fontWeight: subtitleBold ? 700 : 400,
-    opacity: cue
-      ? Math.max(
-          0,
-          Math.min(
-            1,
-            (time - cue.start) / (cue.quiet ? 0.2 : 0.15),
-            (cue.end - time) / (cue.quiet ? 0.12 : 0.1),
-          ),
-        ) * (cue.quiet ? 159 / 255 : 1)
-      : 1,
+    opacity: cue ? Math.max(0, Math.min(1, (time - cue.start) / 0.15, (cue.end - time) / 0.1)) : 1,
   };
 
   return (
@@ -297,23 +291,27 @@ export default function EditPreview({
                   }}
                 >
                   {cue
-                    ? cue.words.map(({ text, size, color }, index) => {
-                        const initialSize = cue.quiet ? size : Math.floor(size * 0.92);
-                        const elapsed = Math.max(0, Math.min(1, (time - cue.start) / 0.18));
-                        return (
-                          <span key={index}>
-                            {index > 0 && ' '}
-                            <span
-                              style={{
-                                color,
-                                fontSize: `${initialSize + (size - initialSize) * elapsed}%`,
-                              }}
-                            >
-                              {text}
-                            </span>
+                    ? cue.words.map(({ text, opacity, highlightStart, highlightLength }, index) => (
+                        <span key={index}>
+                          {index > 0 && ' '}
+                          <span
+                            style={{
+                              color: '#fff',
+                              opacity,
+                            }}
+                          >
+                            {highlightLength > 0 && highlightStart >= 0 ? (
+                              <>
+                                {text.slice(0, highlightStart)}
+                                <span style={{ color: '#ff4d2e' }}>
+                                  {text.slice(highlightStart, highlightStart + highlightLength)}
+                                </span>
+                                {text.slice(highlightStart + highlightLength)}
+                              </>
+                            ) : text}
                           </span>
-                        );
-                      })
+                        </span>
+                      ))
                     : '✎'}
                 </button>
               )}

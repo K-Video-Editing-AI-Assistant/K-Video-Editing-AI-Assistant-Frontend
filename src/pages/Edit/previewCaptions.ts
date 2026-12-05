@@ -1,34 +1,26 @@
 import type { Segment } from '@/types/segment';
 import type { Subtitle } from '@/types/subtitle';
 
-const EMPHASIS_PREFIX = [
-  '대박',
-  '진짜',
-  '완전',
-  '최고',
-  '정말',
-  '엄청',
-  '미쳤',
-  '역대급',
-  '레전드',
-  '최악',
-  '충격',
-  '소름',
-  '감동',
-  '놀라',
-  '신기',
-  '인생',
-  '무조건',
-  '절대',
-  '강추',
-  '꿀팁',
-  '필수',
-  '짱',
-  '장난아니',
-  '어마어마',
-  '실화',
-];
-const EMPHASIS_EXACT = new Set(['와', '우와', '헐', '오', '세상에', '어머', '대애박']);
+const KEYWORD_STOPWORDS = new Set(
+  '이 그 저 가 은 는 을 를 에 의 도 및 반면 그리고 하지만 그러나 따라서 또한 다만 즉 또'.split(' '),
+);
+
+const KEYWORD_PARTICLES = new Set(
+  '이 가 은 는 을 를 에 에서 에게 의 도 만 와 과 로 으로 까지 부터 에서는 에는 이나 나'.split(' '),
+);
+
+function keywordLength(token: string, keyword: string) {
+  if (KEYWORD_STOPWORDS.has(token)) return 0;
+  if (token === keyword) return keyword.length;
+  return keyword.length >= 2 && /[가-힣]$/.test(keyword) && token.startsWith(keyword)
+    && KEYWORD_PARTICLES.has(token.slice(keyword.length)) ? keyword.length : 0;
+}
+
+function normalizeKeyword(word: string) {
+  return word
+    .replace(/^[!?.,~…"'“”‘’()[\]{}:;，。！？]+|[!?.,~…"'“”‘’()[\]{}:;，。！？]+$/g, '')
+    .toLowerCase();
+}
 
 const decodedAudio = new WeakMap<File, Promise<Float32Array | null>>();
 
@@ -67,7 +59,11 @@ export function previewCaptions(
   clip: Segment,
   maxChars: number,
   audio: Float32Array | null,
+  highlightWords: string[] = [],
 ) {
+  const keywords = highlightWords
+    .map((phrase) => phrase.trim().split(/\s+/).map(normalizeKeyword))
+    .filter((tokens) => tokens.every(Boolean));
   const clipStart = Math.round(clip.start * 1000);
   const clipEnd = Math.round(clip.end * 1000);
   const captions = subtitles.flatMap((subtitle) => {
@@ -76,13 +72,26 @@ export function previewCaptions(
     const words = subtitle.text.trim().split(/\s+/).filter(Boolean);
     if (end <= start || words.length === 0) return [];
 
+    const tokens = words.map(normalizeKeyword);
+    const highlighted = new Map<number, number>();
+    for (const [start] of tokens.entries()) {
+      for (const keyword of keywords) {
+        const lengths = keyword.map((token, offset) => keywordLength(tokens[start + offset] ?? '', token));
+        if (!lengths.every(Boolean)) continue;
+        lengths.forEach((length, offset) => {
+          const index = start + offset;
+          highlighted.set(index, Math.max(highlighted.get(index) ?? 0, length));
+        });
+      }
+    }
+
     const lengths = words.map((word) => Array.from(word).length);
     const total = lengths.reduce((sum, length) => sum + length, 0);
     const lines = [];
     let used = 0;
     let firstChar = 0;
     let lineLength = 0;
-    let lineWords: { text: string; lexical: boolean; level: number }[] = [];
+    let lineWords: { text: string; highlighted: number; highlightStart: number; level: number }[] = [];
     const wordTime = (chars: number) => start + Math.floor(((end - start) * chars) / total);
     const timestamp = (chars: number) =>
       (clipStart + Math.floor((wordTime(chars) - clipStart) / 10) * 10) / 1000;
@@ -95,13 +104,10 @@ export function previewCaptions(
     for (const [index, word] of words.entries()) {
       const length = lengths[index];
       if (lineWords.length && lineLength + length > maxChars) finishLine();
-      const core = word.replace(/^[!?.,~…"']+|[!?.,~…"']+$/g, '');
       lineWords.push({
         text: word.replaceAll('\\', '＼').replaceAll('{', '(').replaceAll('}', ')'),
-        lexical:
-          word.endsWith('!') ||
-          EMPHASIS_EXACT.has(core) ||
-          EMPHASIS_PREFIX.some((prefix) => core.startsWith(prefix)),
+        highlighted: highlighted.get(index) ?? 0,
+        highlightStart: word.toLowerCase().indexOf(tokens[index]),
         level: audio ? wordLevel(audio, wordTime(used), wordTime(used + length)) : 0,
       });
       lineLength += length + 1;
@@ -116,26 +122,16 @@ export function previewCaptions(
     .sort((a, b) => a - b);
   const middle = Math.floor(levels.length / 2);
   const median = levels.length % 2 ? levels[middle] : (levels[middle - 1] + levels[middle]) / 2;
-  return captions.map(({ words, ...line }) => {
-    const average = words.reduce((sum, { level }) => sum + level - median, 0) / words.length;
-    const quiet = audio !== null && average <= -8;
-    const loud = audio !== null && average >= 5;
-    const emphasis = words
-      .map((word, index) => ({ ...word, index }))
-      .filter(({ lexical, level }) => lexical || (audio !== null && level - median >= 5))
-      .sort((a, b) => Number(b.lexical) - Number(a.lexical) || b.level - a.level)
-      .slice(0, 2);
-    return {
-      ...line,
-      quiet,
-      words: words.map(({ text }, index) => {
-        const highlighted = !quiet && emphasis.some((word) => word.index === index);
-        return {
-          text,
-          size: quiet ? 65 : highlighted ? 140 : loud ? 115 : 100,
-          color: quiet ? '#a8c4e0' : highlighted ? '#ff4d2e' : '#fff',
-        };
-      }),
-    };
-  });
+  return captions.map(({ words, ...line }) => ({
+    ...line,
+    words: words.map(({ text, highlighted, highlightStart, level }) => {
+      const relativeLevel = level - median;
+      let opacity = 1;
+      if (audio && levels.length >= 3) {
+        if (relativeLevel <= -8) opacity = 159 / 255;
+        else if (relativeLevel < 5) opacity = 223 / 255;
+      }
+      return { text, opacity, highlightStart, highlightLength: highlighted };
+    }),
+  }));
 }

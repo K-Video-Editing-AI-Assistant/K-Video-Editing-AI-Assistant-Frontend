@@ -13,6 +13,7 @@ export type SubtitleFont =
   | 'nanum_myeongjo';
 export type RenderInput = {
   recommendationId: string;
+  topicId?: string;
   clips: TimeRange[];
   subtitleStyle?: 'basic' | 'bold' | 'box';
   subtitles?: (TimeRange & { text: string })[] | null;

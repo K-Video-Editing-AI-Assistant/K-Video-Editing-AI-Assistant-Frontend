@@ -6,7 +6,8 @@ import type { Segment } from '@/types/segment';
 type SegmentState = {
   recommendation: Recommendation | null;
   recommendedTitle: string;
-  setRecommendation: (result: Recommendation, recommendedTitle?: string) => void;
+  selectedTopicId: string | undefined;
+  setRecommendation: (result: Recommendation, recommendedTitle?: string, selectedTopicId?: string) => void;
   reset: () => void;
   segments: Segment[]; // All recommended segments
   selectedIds: string[]; // Ids of the segments ticked on the selection page
@@ -23,11 +24,13 @@ export const useSegmentStore = create<SegmentState>((set) => ({
   recommendation: null,
   segments: [],
   recommendedTitle: '',
-  setRecommendation: (recommendation, recommendedTitle = '') => {
+  selectedTopicId: undefined,
+  setRecommendation: (recommendation, recommendedTitle = '', selectedTopicId) => {
     useRenderStore.getState().reset();
     set({
       recommendation,
       recommendedTitle,
+      selectedTopicId,
       segments: recommendation.clips.map((clip) => ({
         id: clip.clipId,
         title: clip.reason,
@@ -39,7 +42,14 @@ export const useSegmentStore = create<SegmentState>((set) => ({
     });
   },
   reset: () =>
-    set({ recommendation: null, recommendedTitle: '', segments: [], selectedIds: [], editIds: [] }),
+    set({
+      recommendation: null,
+      recommendedTitle: '',
+      selectedTopicId: undefined,
+      segments: [],
+      selectedIds: [],
+      editIds: [],
+    }),
   selectedIds: [],
   toggleSelected: (id) =>
     set((state) => ({

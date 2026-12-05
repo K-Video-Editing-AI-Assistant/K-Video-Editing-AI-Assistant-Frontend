@@ -114,7 +114,8 @@ function Request() {
         return;
       }
       const segmentStore = useSegmentStore.getState();
-      segmentStore.setRecommendation(result, isDirectInput ? '' : selectedTopic?.title);
+      const topic = isDirectInput ? undefined : selectedTopic;
+      segmentStore.setRecommendation(result, topic?.title, topic?.topicId);
       segmentStore.selectAll();
       segmentStore.startEdit();
       navigate('/edit');

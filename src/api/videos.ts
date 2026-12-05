@@ -25,10 +25,17 @@ export async function uploadVideo(
   return unwrap(response.data);
 }
 
+export async function getVideoAnalysis(videoId: string, signal?: AbortSignal) {
+  const response = await api.get<
+    ApiResponse<{
+      videoId: string;
+      topics: AnalysisTopic[];
+      suggestedKeywords?: { keyword: string; topicIds: string[] }[];
+    }>
+  >(`/api/videos/${encodeURIComponent(videoId)}/analysis`, { signal });
+  return unwrap(response.data);
+}
+
 export async function getAnalysisTopics(videoId: string, signal?: AbortSignal) {
-  const response = await api.get<ApiResponse<{ videoId: string; topics: AnalysisTopic[] }>>(
-    `/api/videos/${encodeURIComponent(videoId)}/analysis`,
-    { signal },
-  );
-  return unwrap(response.data).topics;
+  return (await getVideoAnalysis(videoId, signal)).topics;
 }
