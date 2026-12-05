@@ -36,8 +36,6 @@ function Analysis() {
     <StepLayout
       currentStep={2}
       title='자막 추출 중 . .'
-      compactTop
-      titleAlign='center'
       leftAction={
         <Button variant='secondary' className='sm:w-48 sm:px-0' onClick={() => navigate('/upload')}>
           이전 단계

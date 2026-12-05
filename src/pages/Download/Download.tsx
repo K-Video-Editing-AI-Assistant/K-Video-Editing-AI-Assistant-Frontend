@@ -58,7 +58,6 @@ function Download() {
     <StepLayout
       currentStep={5}
       title='완성된 영상을 확인하세요'
-      compactTop
       leftAction={
         <Button variant='secondary' className='sm:w-39 sm:px-0' onClick={() => navigate('/edit')}>
           다시 편집
