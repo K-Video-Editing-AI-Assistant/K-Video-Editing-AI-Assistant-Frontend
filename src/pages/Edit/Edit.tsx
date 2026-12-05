@@ -9,7 +9,13 @@ import GeneratingModal from '@/components/common/GeneratingModal';
 import ClipTimeline from './ClipTimeline';
 import EditPreview from './EditPreview';
 import EditSettings from './EditSettings';
-import { isTitleValid, toRenderOptions, type EditOptions } from './editOptions';
+import {
+  formatRecommendedTitle,
+  isTitleValid,
+  toRenderOptions,
+  type EditOptions,
+  type TitleColor,
+} from './editOptions';
 import { toRenderSubtitles } from './renderSubtitles';
 import type { Subtitle } from '@/types/subtitle';
 import { useSubtitleStore } from '@/store/useSubtitleStore';
@@ -41,8 +47,41 @@ function Edit() {
     bold: false,
     box: false,
     template: 'black',
-    title: recommendedTitle,
+    title: formatRecommendedTitle(recommendedTitle),
   }));
+  const titleInput = useRef<HTMLTextAreaElement>(null);
+  const [titleColor, setTitleColor] = useState<TitleColor>('#ffe500');
+  const [colorNotice, setColorNotice] = useState('');
+  const titleColorSelection = useRef<{
+    start: number;
+    end: number;
+  } | null>(null);
+
+  const openTitleColorPicker = () => {
+    setColorNotice('');
+    const input = titleInput.current;
+    if (!input || !input.value.slice(input.selectionStart, input.selectionEnd).trim()) {
+      setColorNotice('미리보기에서 제목을 누르고 색을 바꿀 글자를 선택해 주세요.');
+      input?.focus();
+      titleColorSelection.current = null;
+      return false;
+    }
+    titleColorSelection.current = { start: input.selectionStart, end: input.selectionEnd };
+    return true;
+  };
+
+  const applyColor = (color: TitleColor) => {
+    if (!titleColorSelection.current) return;
+    const { start, end } = titleColorSelection.current;
+    setTitleColor(color);
+    setOptions((current) => ({
+      ...current,
+      titleColors: Array.from({ length: current.title.length }, (_, index) =>
+        index >= start && index < end ? color : current.titleColors?.[index],
+      ),
+    }));
+  };
+
   const titleValid = isTitleValid(options);
   useEffect(() => {
     if (!videoId || savedSubtitles) return;
@@ -181,12 +220,20 @@ function Edit() {
               file={file}
               segment={activeSegment}
               options={options}
+              titleInput={titleInput}
+              titleValid={titleValid}
+              onChangeOptions={setOptions}
               subtitles={subtitles}
               onEditSubtitle={(id, text) => setSubtitleEdits((edits) => ({ ...edits, [id]: text }))}
             />
           ) : (
             <p className='rounded-[20px] border border-divider bg-surface p-8 text-center text-muted'>
               합칠 구간이 없어요. 구간을 다시 선택해 주세요.
+            </p>
+          )}
+          {colorNotice && (
+            <p role='status' className='mt-2 text-sm text-muted'>
+              {colorNotice}
             </p>
           )}
           {subtitleError && (
@@ -215,7 +262,13 @@ function Edit() {
             onReorder={reorderInEdit}
           />
         </div>
-        <EditSettings options={options} titleValid={titleValid} onChange={setOptions} />
+        <EditSettings
+          options={options}
+          titleColor={titleColor}
+          onPickTitleColor={openTitleColorPicker}
+          onTitleColorChange={applyColor}
+          onChange={setOptions}
+        />
       </fieldset>
       {isGenerating && (
         <GeneratingModal

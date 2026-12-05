@@ -47,6 +47,8 @@ export const SUBTITLE_FONT_FIT: Record<SubtitleFont, number> = {
   nanum_myeongjo: 0.91,
 };
 
+export type TitleColor = `#${string}`;
+
 export type EditOptions = {
   font: SubtitleFont;
   size: number;
@@ -54,12 +56,94 @@ export type EditOptions = {
   box: boolean;
   template: (typeof TEMPLATE_OPTIONS)[number]['value'];
   title: string;
+  templateColor?: TitleColor;
+  titleColors?: (TitleColor | undefined)[];
 };
+
+export function updateTitle(options: EditOptions, title: string): EditOptions {
+  const previous = options.title;
+  if (!options.titleColors || previous === title) return { ...options, title };
+
+  let start = 0;
+  const shortLength = Math.min(previous.length, title.length);
+  while (start < shortLength && previous[start] === title[start]) start += 1;
+
+  let oldEnd = previous.length;
+  let newEnd = title.length;
+  while (oldEnd > start && newEnd > start && previous[oldEnd - 1] === title[newEnd - 1]) {
+    oldEnd -= 1;
+    newEnd -= 1;
+  }
+
+  const titleColors = Array.from({ length: title.length }, (_, index) => {
+    if (index < start) return options.titleColors?.[index];
+    if (index >= newEnd) return options.titleColors?.[oldEnd + index - newEnd];
+    return undefined;
+  });
+  return { ...options, title, titleColors };
+}
+
+export function previewTitleLines({ title, titleColors }: EditOptions, editing = false) {
+  let offset = 0;
+  return title
+    .split('\n')
+    .slice(0, editing ? undefined : 2)
+    .flatMap((line) => {
+      const text = editing ? line : line.trim();
+      let index = editing ? offset : offset + line.length - line.trimStart().length;
+      offset += line.length + 1;
+      if (!text && !editing) return [];
+
+      const runs: { text: string; color?: TitleColor }[] = [];
+      for (const character of text) {
+        const color = titleColors?.[index];
+        const last = runs.at(-1);
+        if (last && last.color === color) last.text += character;
+        else runs.push({ text: character, color });
+        index += character.length;
+      }
+      return [runs];
+    });
+}
+
+const TITLE_LINE_LIMIT = 20;
+
+export function formatRecommendedTitle(title: string) {
+  const characters = Array.from(title.trim().replace(/\s+/g, ' '));
+  if (characters.length < 2) return characters.join('');
+
+  const midpoint = Math.floor(characters.length / 2);
+  const earliest = Math.max(1, characters.length - TITLE_LINE_LIMIT - 1);
+  const latest = Math.min(TITLE_LINE_LIMIT, characters.length - 1);
+  let splitAt = Math.min(midpoint, latest);
+  let nearestSpace = Number.POSITIVE_INFINITY;
+
+  for (let index = earliest; index <= latest; index += 1) {
+    const distance = Math.abs(index - midpoint);
+    if (characters[index] === ' ' && distance < nearestSpace) {
+      splitAt = index;
+      nearestSpace = distance;
+    }
+  }
+
+  const firstLine = characters.slice(0, splitAt).join('').trimEnd();
+  const rest = Array.from(characters.slice(splitAt).join('').trimStart());
+  const secondLine =
+    rest.length > TITLE_LINE_LIMIT
+      ? `${rest
+          .slice(0, TITLE_LINE_LIMIT - 1)
+          .join('')
+          .trimEnd()}…`
+      : rest.join('');
+  return `${firstLine}\n${secondLine}`;
+}
 
 export function isTitleValid({ template, title }: EditOptions) {
   if (template === 'none') return true;
   const lines = title.split('\n');
-  return lines.length <= 2 && lines.every((line) => Array.from(line.trim()).length <= 20);
+  return (
+    lines.length <= 2 && lines.every((line) => Array.from(line.trim()).length <= TITLE_LINE_LIMIT)
+  );
 }
 
 export function toRenderOptions(options: EditOptions) {

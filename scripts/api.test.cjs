@@ -252,6 +252,30 @@ test('final render sends independent subtitle settings and titles only for short
   assert.deepEqual(landscape.titleLines, []);
   assert.deepEqual(toRenderOptions({ ...options, title: '  \n제목' }).titleLines, ['제목']);
 });
+test('recommended titles prefill two renderable lines while direct input stays blank', () => {
+  const { formatRecommendedTitle, isTitleValid } = load('src/pages/Edit/editOptions.ts');
+  assert.equal(formatRecommendedTitle(''), '');
+  assert.equal(formatRecommendedTitle('하루의 작은 발견'), '하루의\n작은 발견');
+
+  const title = formatRecommendedTitle('가'.repeat(50));
+  assert.equal(title, `${'가'.repeat(20)}\n${'가'.repeat(19)}…`);
+  assert.equal(isTitleValid({ template: 'black', title }), true);
+});
+test('selected title colors follow unchanged text and stay local to the preview', () => {
+  const { previewTitleLines, updateTitle, toRenderOptions } = load('src/pages/Edit/editOptions.ts');
+  const options = {
+    template: 'black',
+    title: '첫 줄\n다음 제목',
+    titleColors: [undefined, undefined, undefined, undefined, '#ffe500', '#ffe500'],
+  };
+  const edited = updateTitle(options, '새 첫 줄\n다음 제목');
+  assert.deepEqual(previewTitleLines(edited)[1], [
+    { text: '다음', color: '#ffe500' },
+    { text: ' 제목', color: undefined },
+  ]);
+  assert.deepEqual(toRenderOptions(edited).titleLines, ['새 첫 줄', '다음 제목']);
+  assert.equal('titleColors' in toRenderOptions(edited), false);
+});
 test('playback and download resolve to API origin and preserve existing query', () => {
   assert.equal(renderFileUrl('/api/file'), `${API_BASE_URL}/api/file`);
   assert.equal(

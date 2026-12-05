@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Segment } from '@/types/segment';
 import type { Subtitle } from '@/types/subtitle';
 import { formatDuration } from '@/utils/formatDuration';
@@ -7,16 +7,21 @@ import {
   SUBTITLE_FONTS,
   SUBTITLE_FONT_FIT,
   TEMPLATE_OPTIONS,
+  previewTitleLines,
   toRenderOptions,
   type EditOptions,
 } from './editOptions';
 
 import { previewCaptions, readPreviewAudio } from './previewCaptions';
+import PreviewTitleEditor from './PreviewTitleEditor';
 
 type EditPreviewProps = {
   file: File;
   segment: Segment;
   options: EditOptions;
+  titleInput: RefObject<HTMLTextAreaElement | null>;
+  titleValid: boolean;
+  onChangeOptions: (options: EditOptions) => void;
   subtitles: Subtitle[];
   onEditSubtitle: (id: string, text: string) => void;
 };
@@ -25,6 +30,9 @@ export default function EditPreview({
   file,
   segment,
   options,
+  titleInput,
+  titleValid,
+  onChangeOptions,
   subtitles,
   onEditSubtitle,
 }: EditPreviewProps) {
@@ -35,12 +43,20 @@ export default function EditPreview({
   const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const elapsed = Math.max(0, Math.min(duration, time - clipStart));
-  const [draft, setDraft] = useState<{ id: string; text: string }>();
+  const [editingSubtitleId, setEditingSubtitleId] = useState<string>();
+  const [isTitleEditing, setIsTitleEditing] = useState(false);
+  const openTitleEditor = () => {
+    videoRef.current?.pause();
+    setEditingSubtitleId(undefined);
+    setIsTitleEditing(true);
+  };
   const [audio, setAudio] = useState<Float32Array | null>(null);
-  const { titleLines, subtitleFont, subtitleBold, subtitleBox, subtitleSize, shortsTemplate } =
+  const { subtitleFont, subtitleBold, subtitleBox, subtitleSize, shortsTemplate } =
     toRenderOptions(options);
+  const titleLines = useMemo(() => previewTitleLines(options), [options]);
   const vertical = shortsTemplate !== null;
   const template = TEMPLATE_OPTIONS.find(({ value }) => value === options.template);
+  const templateColor = options.templateColor ?? template?.color;
   const width = vertical ? 720 : 640;
   const scale = vertical ? 1.65 : 1;
   const captions = useMemo(
@@ -54,8 +70,8 @@ export default function EditPreview({
     [subtitles, segment, vertical, subtitleSize, audio],
   );
   const cue = captions.find(({ start, end }) => start <= time && time < end);
-  const subtitle = draft
-    ? subtitles.find(({ id }) => id === draft.id)
+  const subtitle = editingSubtitleId
+    ? subtitles.find(({ id }) => id === editingSubtitleId)
     : (cue?.subtitle ??
       subtitles.find(({ start, end, text }) => !text.trim() && start <= time && time < end));
 
@@ -160,7 +176,7 @@ export default function EditPreview({
               <span aria-hidden='true' className='mr-1 text-accent'>
                 ✎
               </span>
-              {draft ? '자막 수정 중' : '자막을 눌러 수정'}
+              {editingSubtitleId ? '자막 수정 중' : '자막을 눌러 수정'}
             </p>
           )}
         </div>
@@ -169,30 +185,58 @@ export default function EditPreview({
             '@container relative max-h-full max-w-full overflow-hidden',
             vertical ? 'aspect-[9/16] h-full shadow-xl' : 'aspect-video w-full',
           )}
-          style={vertical ? { backgroundColor: template?.color } : undefined}
+          style={vertical ? { backgroundColor: templateColor } : undefined}
         >
           {vertical &&
+            !isTitleEditing &&
             titleLines.map((line, index) => (
-              <span
+              <button
                 key={index}
-                className='pointer-events-none absolute inset-x-0 z-10 text-center leading-none whitespace-nowrap'
+                type='button'
+                aria-label='영상 제목 편집'
+                onClick={openTitleEditor}
+                className='absolute inset-x-0 z-10 cursor-text text-center leading-none whitespace-nowrap hover:outline hover:outline-accent'
                 style={{
                   top: `${([245, 330][index] / 1280) * 100}%`,
                   fontFamily: '"Black Han Sans", var(--font-sans)',
                   fontSize: units(72),
                   color: template?.title[index],
-                  WebkitTextStroke: `${units(2)} ${template?.color}`,
+                  WebkitTextStroke: `${units(2)} ${templateColor}`,
                   paintOrder: 'stroke fill',
                 }}
               >
-                {line}
-              </span>
+                {line.map(({ text, color }, index) => (
+                  <span key={index} style={{ color }}>
+                    {text}
+                  </span>
+                ))}
+              </button>
             ))}
+          {vertical && !isTitleEditing && titleLines.length === 0 && (
+            <button
+              type='button'
+              onClick={openTitleEditor}
+              className='absolute inset-x-0 top-[19%] z-10 mx-auto w-fit rounded bg-bg/80 px-2 py-1 text-xs text-fg hover:text-accent'
+            >
+              제목 입력
+            </button>
+          )}
+          {vertical && isTitleEditing && (
+            <PreviewTitleEditor
+              inputRef={titleInput}
+              options={options}
+              titleValid={titleValid}
+              defaultColors={template?.title}
+              onChange={onChangeOptions}
+              onClose={() => setIsTitleEditing(false)}
+            />
+          )}
           <video
             ref={videoRef}
             playsInline
             preload='metadata'
             aria-label='선택 구간 영상 미리보기'
+            onPointerDown={() => setIsTitleEditing(false)}
             className='absolute inset-0 h-full w-full object-contain'
             onLoadedMetadata={(event) => {
               const video = event.currentTarget;
@@ -212,38 +256,25 @@ export default function EditPreview({
                 ...(vertical ? { top: '68.125%' } : { bottom: '5%' }),
               }}
             >
-              {draft ? (
-                <form
-                  className='mx-auto flex w-full max-w-sm flex-wrap justify-end gap-1 rounded-lg border border-accent bg-surface p-2'
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    onEditSubtitle(draft.id, draft.text.trim());
-                    setDraft(undefined);
+              {editingSubtitleId ? (
+                <textarea
+                  rows={1}
+                  maxLength={2000}
+                  autoFocus
+                  aria-label='자막 문구'
+                  className='block [field-sizing:content] w-full resize-none overflow-hidden bg-transparent p-0 text-center leading-tight wrap-break-word text-white caret-accent focus:outline-none'
+                  style={{ ...subtitleStyle, opacity: 1, textShadow: '0 1px 2px #151515' }}
+                  value={subtitle.text}
+                  onChange={(event) => onEditSubtitle(subtitle.id, event.currentTarget.value)}
+                  onBlur={() => setEditingSubtitleId(undefined)}
+                  onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing) return;
+                    if (event.key === 'Enter' || event.key === 'Escape') {
+                      event.preventDefault();
+                      setEditingSubtitleId(undefined);
+                    }
                   }}
-                >
-                  <input
-                    maxLength={2000}
-                    ref={(input) => input?.focus()}
-                    aria-label='자막 문구'
-                    className='w-full min-w-0 rounded border border-divider bg-bg px-2 py-1 text-sm focus:border-accent focus:outline-none'
-                    value={draft.text}
-                    onChange={(event) => setDraft({ ...draft, text: event.target.value })}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') setDraft(undefined);
-                    }}
-                  />
-                  <span className='mr-auto text-[10px] text-muted'>Enter 저장 · Esc 취소</span>
-                  <button
-                    type='button'
-                    className='px-1 text-xs'
-                    onClick={() => setDraft(undefined)}
-                  >
-                    취소
-                  </button>
-                  <button type='submit' className='px-1 text-xs text-accent'>
-                    적용
-                  </button>
-                </form>
+                />
               ) : (
                 <button
                   type='button'
@@ -261,7 +292,8 @@ export default function EditPreview({
                   }}
                   onClick={() => {
                     videoRef.current?.pause();
-                    setDraft({ id: subtitle.id, text: subtitle.text });
+                    setIsTitleEditing(false);
+                    setEditingSubtitleId(subtitle.id);
                   }}
                 >
                   {cue
@@ -289,6 +321,7 @@ export default function EditPreview({
           )}
         </div>
       </section>
+
       <div className='mt-2 flex items-center gap-3 rounded-xl border border-divider bg-surface px-3 py-2'>
         <button
           type='button'
