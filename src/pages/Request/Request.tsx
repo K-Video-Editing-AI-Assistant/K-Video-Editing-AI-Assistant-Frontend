@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import StepLayout from '@/components/layouts/StepLayout';
 import Button from '@/components/ui/Button';
-import OptionButton from '@/components/ui/OptionButton';
+import clsx from 'clsx';
+import type { ButtonHTMLAttributes } from 'react';
 import { useUploadStore } from '@/store/useUploadStore';
 
 type TargetLength = '30s' | '1m' | 'none';
@@ -18,6 +19,43 @@ const LENGTH_OPTIONS: { value: TargetLength; label: string }[] = [
   { value: '1m', label: '1분 이내' },
   { value: 'none', label: '길이 제한 없음' },
 ];
+
+function SceneOption({
+  selected,
+  indicatorSide = 'left',
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  selected: boolean;
+  indicatorSide?: 'left' | 'right';
+}) {
+  return (
+    <button
+      type='button'
+      aria-pressed={selected}
+      className={clsx(
+        'flex w-full cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-70',
+        selected
+          ? 'border-accent/70 bg-raised font-bold'
+          : 'border-divider bg-[#202020] text-muted',
+        indicatorSide === 'right' ? 'min-h-12 justify-between' : 'min-h-13',
+      )}
+      {...props}
+    >
+      <span className='min-w-0 wrap-anywhere'>{children}</span>
+      <span
+        aria-hidden='true'
+        className={clsx(
+          'grid size-5 shrink-0 place-items-center rounded-full border',
+          indicatorSide === 'left' && 'order-first',
+          selected ? 'border-accent' : 'border-line',
+        )}
+      >
+        {selected && <span className='size-2.5 rounded-full bg-accent' />}
+      </span>
+    </button>
+  );
+}
 
 function Request() {
   const navigate = useNavigate();
@@ -98,95 +136,146 @@ function Request() {
       currentStep={3}
       title='영상에서 어떤 부분을 뽑을까요?'
       leftAction={
-        <Button
-          variant='secondary'
-          className='sm:w-48 sm:px-0'
-          onClick={() => navigate('/analysis')}
-        >
+        <Button variant='secondary' onClick={() => navigate('/analysis')}>
           이전 단계
         </Button>
       }
       rightAction={
-        <Button
-          className='sm:w-48 sm:px-0'
-          disabled={
-            isGenerating ||
-            !requestText.trim() ||
-            requestText.trim().length > 2000 ||
-            (targetLength === 'none' && !duration)
-          }
-          onClick={() => void handleGenerate(requestText)}
-        >
-          {isGenerating
-            ? '추천 생성 중…'
-            : onlyTopic && !isDirectInput
-              ? '편집으로 건너뛰기'
-              : '추천 구간 생성'}
-        </Button>
+        <>
+          {isGenerating && (
+            <p role='status' className='text-xs text-muted'>
+              자막에서 요청과 맞는 구간을 찾고 있어요
+            </p>
+          )}
+          {!isGenerating && !requestText.trim() && (
+            <p className='text-xs text-muted'>
+              {isDirectInput ? '원하는 장면을 입력해 주세요' : '주제를 하나 골라 주세요'}
+            </p>
+          )}
+          <Button
+            disabled={
+              isGenerating ||
+              !requestText.trim() ||
+              requestText.trim().length > 2000 ||
+              (targetLength === 'none' && !duration)
+            }
+            onClick={() => void handleGenerate(requestText)}
+          >
+            {isGenerating
+              ? '추천 구간 찾는 중…'
+              : onlyTopic && !isDirectInput
+                ? '편집으로 건너뛰기'
+                : '추천 구간 생성'}
+          </Button>
+        </>
       }
     >
-      <div className='flex flex-col gap-15 pb-12'>
+      <div className='flex flex-col gap-4 pt-4 pb-12 xl:pt-30'>
         {error && (
-          <p role='alert' className='text-error'>
+          <p
+            role='alert'
+            className='rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
+          >
             {error}
           </p>
         )}
-        <div className='grid items-center gap-6 lg:grid-cols-[minmax(0,776fr)_minmax(0,384fr)]'>
-          <div className='flex flex-col gap-4'>
-            <section aria-labelledby='analysis-topics-heading' className='mb-5'>
-              <h2 id='analysis-topics-heading' className='text-section font-bold'>
-                AI 추천 주제
-              </h2>
-              <p className='mt-2 mb-2 text-base text-muted'>
-                추천 주제를 고르거나 원하는 장면을 직접 입력하세요.
-              </p>
-              {topicsQuery.isFetching && (
-                <p role='status' className='mb-2 text-sm text-muted'>
-                  추천 주제를 불러오는 중이에요.
-                </p>
-              )}
-              {topicsQuery.isError && !topicsQuery.isFetching && (
-                <p role='alert' className='mb-2 text-sm text-error'>
-                  추천 주제를 불러오지 못했어요.{' '}
-                  <button
-                    type='button'
-                    className='underline'
-                    disabled={isGenerating}
-                    onClick={() => void topicsQuery.refetch()}
-                  >
-                    다시 불러오기
-                  </button>
-                </p>
-              )}
-              {topicsQuery.isSuccess && topics.length === 0 && (
-                <p className='mb-2 text-sm text-muted'>추천 주제가 없어요.</p>
-              )}
-              <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
-                {topics.map(({ topicId, title }) => (
-                  <OptionButton
-                    key={topicId}
-                    selected={!isDirectInput && selectedTopic?.topicId === topicId}
-                    className='text-base!'
-                    disabled={isGenerating}
-                    onClick={() => setSelection({ topicId })}
-                  >
-                    {title}
-                  </OptionButton>
-                ))}
-                <OptionButton
-                  selected={isDirectInput}
-                  className='text-base!'
+        <div className='grid items-start gap-6 md:grid-cols-[minmax(0,600fr)_minmax(0,320fr)]'>
+          <section
+            aria-labelledby='analysis-topics-heading'
+            className='flex min-w-0 flex-col gap-4 rounded-[20px] border border-divider bg-surface p-5 xl:p-6'
+          >
+            <h2
+              id='analysis-topics-heading'
+              className='flex items-center gap-2 text-[15px] font-bold'
+            >
+              <span
+                aria-hidden='true'
+                className='grid size-5.5 shrink-0 place-items-center rounded-full bg-accent text-xs text-ink'
+              >
+                1
+              </span>
+              어떤 장면을 찾을까요?
+            </h2>
+            <div
+              role='group'
+              aria-label='장면 요청 방식'
+              className='grid grid-cols-2 gap-1 rounded-xl border border-divider bg-bg p-1'
+            >
+              {[
+                { direct: false, label: 'AI 추천' },
+                { direct: true, label: '직접 입력' },
+              ].map(({ direct, label }) => (
+                <button
+                  key={label}
+                  type='button'
+                  aria-pressed={isDirectInput === direct}
                   disabled={isGenerating}
-                  onClick={() => setSelection('direct')}
+                  className={clsx(
+                    'min-h-10 cursor-pointer rounded-[9px] border px-2 text-sm disabled:cursor-not-allowed',
+                    isDirectInput === direct
+                      ? 'border-accent/70 bg-raised font-bold'
+                      : 'border-transparent text-muted',
+                  )}
+                  onClick={() => {
+                    if (isDirectInput !== direct) setSelection(direct ? 'direct' : null);
+                  }}
                 >
-                  직접 입력
-                </OptionButton>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {!isDirectInput && (
+              <div className='flex flex-col gap-3'>
+                <p className='text-[13px] text-muted'>
+                  영상 자막을 분석해 찾은 추천 주제예요. 하나만 골라 주세요.
+                </p>
+                {topicsQuery.isFetching && (
+                  <p
+                    role='status'
+                    className='rounded-lg border border-divider bg-raised px-4 py-3 text-sm text-muted'
+                  >
+                    추천 주제를 불러오는 중이에요.
+                  </p>
+                )}
+                {topicsQuery.isError && !topicsQuery.isFetching && (
+                  <p
+                    role='alert'
+                    className='rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
+                  >
+                    추천 주제를 불러오지 못했어요.{' '}
+                    <button
+                      type='button'
+                      className='underline'
+                      disabled={isGenerating}
+                      onClick={() => void topicsQuery.refetch()}
+                    >
+                      다시 불러오기
+                    </button>
+                  </p>
+                )}
+                {topicsQuery.isSuccess && topics.length === 0 && (
+                  <p className='rounded-lg border border-divider bg-raised px-4 py-3 text-sm text-muted'>
+                    추천 주제가 없어요.
+                  </p>
+                )}
+                <div className='grid gap-2'>
+                  {topics.map(({ topicId, title }) => (
+                    <SceneOption
+                      key={topicId}
+                      selected={!isDirectInput && selectedTopic?.topicId === topicId}
+                      disabled={isGenerating}
+                      onClick={() => setSelection({ topicId })}
+                    >
+                      {title}
+                    </SceneOption>
+                  ))}
+                </div>
               </div>
-            </section>
+            )}
             {isDirectInput && (
-              <div className='flex flex-col gap-4'>
-                <label htmlFor='scene-request' className='text-section font-bold'>
-                  원하는 장면 직접 입력
+              <div className='flex flex-col gap-3'>
+                <label htmlFor='scene-request' className='text-[13px] text-muted'>
+                  찾고 싶은 장면을 문장으로 자세히 적어 주세요.
                 </label>
                 <textarea
                   id='scene-request'
@@ -196,29 +285,38 @@ function Request() {
                   value={directText}
                   onChange={(event) => setDirectText(event.target.value)}
                   placeholder='예: 탄소를 흡수하는 원리를 설명하는 부분'
-                  className='min-h-26 w-full resize-y rounded-xl border border-subtle bg-bg px-6 py-8 text-base font-bold placeholder:text-muted'
+                  className='min-h-32 w-full resize-y rounded-xl border border-divider bg-bg p-4 text-sm outline-none placeholder:text-muted focus:border-accent/70 disabled:opacity-70'
                 />
               </div>
             )}
-          </div>
+          </section>
 
           <section
             aria-labelledby='target-length-heading'
-            className='flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface p-4'
+            className='flex min-w-0 flex-col gap-3 rounded-[20px] border border-divider bg-surface p-5 xl:p-6'
           >
-            <h2 id='target-length-heading' className='text-center text-section font-bold'>
+            <h2
+              id='target-length-heading'
+              className='mb-2 flex items-center gap-2 text-[15px] font-bold'
+            >
+              <span
+                aria-hidden='true'
+                className='grid size-5.5 shrink-0 place-items-center rounded-full bg-accent text-xs text-ink'
+              >
+                2
+              </span>
               직접 선택할 목표 길이
             </h2>
             {LENGTH_OPTIONS.map((option) => (
-              <OptionButton
+              <SceneOption
                 key={option.value}
-                className='text-base!'
+                indicatorSide='right'
                 disabled={isGenerating}
                 selected={targetLength === option.value}
                 onClick={() => setTargetLength(option.value)}
               >
                 {option.label}
-              </OptionButton>
+              </SceneOption>
             ))}
           </section>
         </div>
