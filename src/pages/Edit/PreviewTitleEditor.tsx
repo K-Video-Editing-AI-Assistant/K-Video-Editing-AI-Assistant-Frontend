@@ -1,5 +1,5 @@
 import { useRef, type RefObject } from 'react';
-import { previewTitleLines, updateTitle, type EditOptions } from './editOptions';
+import { previewTitleLines, titleFontSize, TITLE_LINE_LIMIT, updateTitle, type EditOptions } from './editOptions';
 
 type PreviewTitleEditorProps = {
   inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -23,7 +23,7 @@ export default function PreviewTitleEditor({
   const firstVisibleLine = options.title.split('\n').findIndex((line) => line.trim());
 
   return (
-    <div className='absolute inset-x-0 top-[19.140625%] z-20 font-[Black_Han_Sans] text-[10cqw] leading-[11.8056cqw]'>
+    <div className='absolute inset-x-0 top-[19.140625%] z-20 font-[Black_Han_Sans] leading-[11.8056cqw]' style={{ fontSize: `${titleFontSize(options.title) / 7.2}cqw` }}>
       <label className='block'>
         <span className='sr-only'>영상 제목</span>
         <span className='relative block'>
@@ -73,8 +73,8 @@ export default function PreviewTitleEditor({
           className={titleValid ? 'sr-only' : 'block bg-bg/80 text-center text-xs text-error'}
         >
           {titleValid
-            ? '한 줄당 최대 20자 · 최대 2줄'
-            : '한 줄당 20자, 전체 2줄 이내로 입력해 주세요.'}
+            ? `한 줄당 최대 ${TITLE_LINE_LIMIT}자 · 최대 2줄`
+            : `한 줄당 ${TITLE_LINE_LIMIT}자, 전체 2줄 이내로 입력해 주세요.`}
         </span>
       </label>
     </div>

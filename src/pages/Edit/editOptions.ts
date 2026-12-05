@@ -112,16 +112,22 @@ export function previewTitleLines({ title, titleColors }: EditOptions, editing =
     });
 }
 
-const TITLE_LINE_LIMIT = 20;
+export const TITLE_LINE_LIMIT = 80;
+
+export function titleFontSize(title: string) {
+  const longest = Math.max(1, ...title.split('\n').map((line) => Array.from(line.trim()).length));
+  return Math.min(72, Math.floor(680 / longest));
+}
 
 export function formatRecommendedTitle(title: string) {
   const characters = Array.from(title.trim().replace(/\s+/g, ' '));
   if (characters.length < 2) return characters.join('');
 
   const midpoint = Math.floor(characters.length / 2);
-  const earliest = Math.max(1, characters.length - TITLE_LINE_LIMIT - 1);
+  const earliest = Math.max(1, characters.length - TITLE_LINE_LIMIT);
   const latest = Math.min(TITLE_LINE_LIMIT, characters.length - 1);
-  let splitAt = Math.min(midpoint, latest);
+  let splitAt = Math.max(earliest, Math.min(midpoint, latest));
+  if (earliest > latest) splitAt = midpoint;
   let nearestSpace = Number.POSITIVE_INFINITY;
 
   for (let index = earliest; index <= latest; index += 1) {
@@ -133,14 +139,7 @@ export function formatRecommendedTitle(title: string) {
   }
 
   const firstLine = characters.slice(0, splitAt).join('').trimEnd();
-  const rest = Array.from(characters.slice(splitAt).join('').trimStart());
-  const secondLine =
-    rest.length > TITLE_LINE_LIMIT
-      ? `${rest
-          .slice(0, TITLE_LINE_LIMIT - 1)
-          .join('')
-          .trimEnd()}…`
-      : rest.join('');
+  const secondLine = characters.slice(splitAt).join('').trimStart();
   return `${firstLine}\n${secondLine}`;
 }
 

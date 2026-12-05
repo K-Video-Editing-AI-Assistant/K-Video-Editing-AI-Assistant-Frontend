@@ -9,6 +9,7 @@ import {
   TEMPLATE_OPTIONS,
   previewTitleLines,
   toRenderOptions,
+  titleFontSize,
   type EditOptions,
 } from './editOptions';
 
@@ -244,7 +245,7 @@ export default function EditPreview({
                 style={{
                   top: `${([245, 330][index] / 1280) * 100}%`,
                   fontFamily: '"Black Han Sans", var(--font-sans)',
-                  fontSize: units(72),
+                  fontSize: units(titleFontSize(options.title)),
                   color: template?.title[index],
                   WebkitTextStroke: `${units(2)} ${templateColor}`,
                   paintOrder: 'stroke fill',
