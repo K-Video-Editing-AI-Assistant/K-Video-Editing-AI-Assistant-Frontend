@@ -23,6 +23,9 @@ export function useVideoDuration(file: File | null): number | null {
 
     // Cleanup: runs before the next effect or when the page closes
     return () => {
+      video.onloadedmetadata = null;
+      video.removeAttribute('src');
+      video.load();
       URL.revokeObjectURL(url);
     };
   }, [file]);
