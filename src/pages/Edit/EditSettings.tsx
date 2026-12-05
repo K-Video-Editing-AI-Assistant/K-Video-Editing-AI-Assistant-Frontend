@@ -2,7 +2,8 @@ import OptionButton from '@/components/ui/OptionButton';
 
 import { SUBTITLE_FONTS, TEMPLATE_OPTIONS, type EditOptions } from './editOptions';
 
-const fieldClass = 'mt-2 h-10 w-full rounded-lg border border-line bg-raised px-3 text-sm text-fg';
+const fieldClass =
+  'mt-2 h-10 w-full rounded-[10px] border border-divider bg-bg px-3 text-sm text-fg focus:border-accent/70 focus:outline-none';
 
 type EditSettingsProps = {
   options: EditOptions;
@@ -13,13 +14,13 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
   return (
     <section
       aria-labelledby='edit-settings-title'
-      className='flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4'
+      className='flex min-w-0 flex-col gap-4 rounded-[20px] border border-divider bg-surface p-5'
     >
-      <h2 id='edit-settings-title' className='text-center text-section font-bold'>
+      <h2 id='edit-settings-title' className='text-base font-bold'>
         편집 설정
       </h2>
-      <div className='grid grid-cols-2 gap-3'>
-        <label className='text-sm'>
+      <div className='grid grid-cols-[minmax(0,7fr)_minmax(0,4fr)] gap-3'>
+        <label className='text-xs text-muted'>
           자막 글꼴
           <select
             className={fieldClass}
@@ -35,7 +36,7 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
             ))}
           </select>
         </label>
-        <label className='text-sm'>
+        <label className='text-xs text-muted'>
           자막 크기
           <select
             className={fieldClass}
@@ -52,8 +53,10 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
       </div>
       {(['bold', 'box'] as const).map((field) => (
         <fieldset key={field}>
-          <legend className='mb-2 text-sm'>{field === 'bold' ? '자막 굵기' : '배경 박스'}</legend>
-          <div className='grid grid-cols-2 gap-3'>
+          <legend className='mb-2 text-xs text-muted'>
+            {field === 'bold' ? '자막 굵기' : '배경 박스'}
+          </legend>
+          <div className='grid grid-cols-2 gap-1 rounded-xl border border-divider bg-bg p-1'>
             {(field === 'bold' ? ['보통', '굵게'] : ['있음', '없음']).map((label, index) => {
               const value = field === 'bold' ? index === 1 : index === 0;
               return (
@@ -61,6 +64,11 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
                   key={label}
                   size='compact'
                   selected={options[field] === value}
+                  className={
+                    options[field] === value
+                      ? 'h-8.5!'
+                      : 'h-8.5! border-transparent! bg-transparent! font-medium!'
+                  }
                   onClick={() => onChange({ ...options, [field]: value })}
                 >
                   {label}
@@ -71,19 +79,19 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
         </fieldset>
       ))}
       <fieldset>
-        <legend className='mb-2 text-sm'>템플릿</legend>
-        <div className='grid grid-cols-2 gap-3'>
+        <legend className='mb-2 text-xs text-muted'>템플릿</legend>
+        <div className='grid grid-cols-2 gap-2'>
           {TEMPLATE_OPTIONS.map(({ value, label, color }) => (
             <OptionButton
               key={value}
               selected={options.template === value}
               size='compact'
-              className='relative'
+              className='flex items-center gap-2 px-3 text-left'
               onClick={() => onChange({ ...options, template: value })}
             >
               <span
                 aria-hidden='true'
-                className='absolute top-1/2 left-3 size-3 -translate-y-1/2 rounded border border-muted'
+                className='size-4 shrink-0 rounded border border-line'
                 style={{ backgroundColor: color }}
               />
               {label}
@@ -93,7 +101,7 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
       </fieldset>
       {options.template !== 'none' && (
         <fieldset>
-          <legend className='text-sm'>영상 제목</legend>
+          <legend className='text-xs text-muted'>영상 제목</legend>
           {[0, 1].map((index) => (
             <input
               key={index}

@@ -31,7 +31,7 @@ function ClipThumbnail({ file, start }: { file: File; start: number }) {
       muted
       playsInline
       preload='metadata'
-      className='pointer-events-none h-12 w-full bg-raised object-cover'
+      className='pointer-events-none h-17.5 w-full rounded-lg bg-raised object-cover'
     />
   );
 }
@@ -64,14 +64,14 @@ export default function ClipTimeline({
   };
 
   return (
-    <section aria-label='구간 순서' className='mt-3 min-w-0'>
+    <section aria-label='구간 순서' className='mt-4 min-w-0'>
       <p className='mb-2 flex flex-wrap items-center gap-x-3 text-base'>
         <strong>순서</strong>
-        <span className='text-sm text-muted'>썸네일을 좌우로 드래그해 순서를 바꾸세요.</span>
+        <span className='text-xs text-muted'>썸네일을 좌우로 드래그해 순서를 바꾸세요.</span>
       </p>
       <ul ref={listRef} className='flex gap-3 overflow-x-auto pb-1'>
         {segments.map((segment, index) => (
-          <li key={segment.id} data-clip-id={segment.id} className='w-40 shrink-0'>
+          <li key={segment.id} data-clip-id={segment.id} className='w-46 shrink-0'>
             <button
               type='button'
               aria-pressed={activeId === segment.id}
@@ -98,15 +98,21 @@ export default function ClipTimeline({
                 if (target) onReorder(segment.id, target.id);
               }}
               className={clsx(
-                'block w-full cursor-grab touch-pan-y overflow-hidden rounded-lg border bg-surface text-left text-xs select-none active:cursor-grabbing',
-                activeId === segment.id ? 'border-accent' : 'border-line',
+                'block w-full cursor-grab touch-pan-y overflow-hidden rounded-xl border bg-surface p-1.5 text-left text-xs select-none active:cursor-grabbing active:bg-raised active:ring-1 active:ring-accent',
+                activeId === segment.id ? 'border-accent/70' : 'border-divider',
               )}
             >
               <ClipThumbnail file={file} start={segment.start} />
-              <span className='flex items-center gap-2 px-2 py-1.5'>
-                <span className='min-w-0 flex-1 truncate'>
-                  {String(index + 1).padStart(2, '0')} {segment.title}
+              <span className='flex items-center gap-1.5 px-1 pt-2 pb-1'>
+                <span
+                  className={clsx(
+                    'font-bold tabular-nums',
+                    activeId === segment.id ? 'text-accent' : 'text-muted',
+                  )}
+                >
+                  {String(index + 1).padStart(2, '0')}
                 </span>
+                <span className='min-w-0 flex-1 truncate'>{segment.title}</span>
                 <span className='shrink-0 text-muted'>
                   {Math.round(segment.end - segment.start)}초
                 </span>

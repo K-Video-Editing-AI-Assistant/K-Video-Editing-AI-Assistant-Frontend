@@ -144,7 +144,7 @@ function Edit() {
       title='합치기 전에 확인하세요'
       leftAction={
         <Button variant='secondary' disabled={isGenerating} onClick={() => navigate('/request')}>
-          장면 다시 찾기
+          구간 다시 선택
         </Button>
       }
       rightAction={
@@ -154,13 +154,16 @@ function Edit() {
       }
     >
       {error && (
-        <p role='alert' className='mb-4 text-error'>
+        <p
+          role='alert'
+          className='mb-4 rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
+        >
           {error}
         </p>
       )}
       <fieldset
         disabled={isGenerating}
-        className='grid min-w-0 gap-6 pb-10 lg:grid-cols-[minmax(0,744fr)_minmax(0,416fr)]'
+        className='grid min-w-0 items-start gap-6 pb-10 lg:grid-cols-[minmax(0,560fr)_minmax(0,360fr)]'
       >
         <div className='min-w-0'>
           {activeSegment ? (
@@ -173,12 +176,15 @@ function Edit() {
               onEditSubtitle={(id, text) => setSubtitleEdits((edits) => ({ ...edits, [id]: text }))}
             />
           ) : (
-            <p className='rounded-2xl border border-line bg-surface p-8 text-center text-muted'>
-              합칠 구간이 없어요. 장면 다시 찾기으로 돌아가 주세요.
+            <p className='rounded-[20px] border border-divider bg-surface p-8 text-center text-muted'>
+              합칠 구간이 없어요. 구간을 다시 선택해 주세요.
             </p>
           )}
           {subtitleError && (
-            <p role='alert' className='mt-2 text-sm text-error'>
+            <p
+              role='alert'
+              className='mt-4 rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
+            >
               {subtitleError}{' '}
               <button
                 type='button'

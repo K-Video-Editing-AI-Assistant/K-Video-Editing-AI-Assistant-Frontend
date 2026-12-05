@@ -44,18 +44,32 @@ export default function EditPreview({
   };
 
   return (
-    <div className='flex h-102 items-center justify-center overflow-hidden rounded-xl bg-raised p-3'>
+    <section
+      aria-label='미리보기'
+      className='relative flex h-110 items-center justify-center overflow-hidden rounded-[20px] border border-divider bg-surface px-5 pt-12 pb-5 xl:pt-5'
+    >
+      <div className='pointer-events-none absolute top-4 left-5 z-10 text-xs'>
+        <p className='font-bold text-muted'>미리보기</p>
+        {subtitle && (
+          <p className='mt-1 text-subtle'>
+            <span aria-hidden='true' className='mr-1 text-accent'>
+              ✎
+            </span>
+            {draft ? '자막 수정 중' : '자막을 눌러 수정'}
+          </p>
+        )}
+      </div>
       <div
         className={clsx(
           'flex h-full min-w-0 flex-col justify-center overflow-hidden',
-          vertical ? 'aspect-[9/16] max-w-full' : 'w-full',
+          vertical ? 'aspect-[9/16] max-w-full border border-divider shadow-xl' : 'w-full',
         )}
         style={vertical ? { backgroundColor: template?.color } : undefined}
       >
         {vertical && (
           <div
             className={clsx(
-              'flex h-[21.875%] flex-col items-center justify-center px-3 text-center text-sm break-words',
+              'flex h-[21.875%] flex-col items-center justify-center px-3 text-center text-sm font-bold break-words',
               options.template === 'white' ? 'text-ink' : 'text-fg',
             )}
           >
@@ -91,7 +105,7 @@ export default function EditPreview({
             <div className='absolute inset-x-2 bottom-12 text-center' style={subtitleStyle}>
               {draft ? (
                 <form
-                  className='mx-auto flex w-fit max-w-full flex-wrap justify-end gap-1 rounded-lg border border-accent bg-surface p-1'
+                  className='mx-auto flex w-full max-w-sm flex-wrap justify-end gap-1 rounded-lg border border-accent bg-surface p-2'
                   onSubmit={(event) => {
                     event.preventDefault();
                     onEditSubtitle(draft.id, draft.text.trim());
@@ -102,13 +116,14 @@ export default function EditPreview({
                     maxLength={2000}
                     ref={(input) => input?.focus()}
                     aria-label='자막 문구'
-                    className='w-full min-w-0 rounded bg-raised px-2 py-1 text-sm'
+                    className='w-full min-w-0 rounded border border-divider bg-bg px-2 py-1 text-sm focus:border-accent focus:outline-none'
                     value={draft.text}
                     onChange={(event) => setDraft({ ...draft, text: event.target.value })}
                     onKeyDown={(event) => {
                       if (event.key === 'Escape') setDraft(undefined);
                     }}
                   />
+                  <span className='mr-auto text-[10px] text-muted'>Enter 저장 · Esc 취소</span>
                   <button
                     type='button'
                     className='px-1 text-xs'
@@ -125,7 +140,7 @@ export default function EditPreview({
                   type='button'
                   aria-label={`자막 수정: ${subtitle.text || '빈 자막'}`}
                   className={clsx(
-                    'max-w-full rounded border border-transparent px-2 py-1 wrap-break-word text-white text-shadow-[0_1px_3px_#000] hover:border-accent focus-visible:border-accent',
+                    'max-w-full cursor-pointer rounded-md border border-accent/60 px-2 py-1 wrap-break-word text-white text-shadow-[0_1px_3px_#000] hover:border-accent focus-visible:border-accent',
                     options.box && 'bg-bg/85',
                   )}
                   onClick={() => {
@@ -133,7 +148,10 @@ export default function EditPreview({
                     setDraft({ id: subtitle.id, text: subtitle.text });
                   }}
                 >
-                  {subtitle.text} <span aria-hidden='true'>✎</span>
+                  {subtitle.text}{' '}
+                  <span aria-hidden='true' className='text-accent'>
+                    ✎
+                  </span>
                 </button>
               )}
             </div>
@@ -141,6 +159,6 @@ export default function EditPreview({
         </div>
         {vertical && <div className='h-[21.875%]' />}
       </div>
-    </div>
+    </section>
   );
 }
