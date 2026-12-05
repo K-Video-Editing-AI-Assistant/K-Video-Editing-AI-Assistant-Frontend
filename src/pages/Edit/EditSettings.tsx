@@ -3,14 +3,15 @@ import OptionButton from '@/components/ui/OptionButton';
 import { SUBTITLE_FONTS, TEMPLATE_OPTIONS, type EditOptions } from './editOptions';
 
 const fieldClass =
-  'mt-2 h-10 w-full rounded-[10px] border border-divider bg-bg px-3 text-sm text-fg focus:border-accent/70 focus:outline-none';
+  'mt-2 w-full rounded-[10px] border border-divider bg-bg px-3 text-sm text-fg focus:border-accent/70 focus:outline-none';
 
 type EditSettingsProps = {
   options: EditOptions;
+  titleValid: boolean;
   onChange: (options: EditOptions) => void;
 };
 
-export default function EditSettings({ options, onChange }: EditSettingsProps) {
+export default function EditSettings({ options, titleValid, onChange }: EditSettingsProps) {
   return (
     <section
       aria-labelledby='edit-settings-title'
@@ -23,7 +24,7 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
         <label className='text-xs text-muted'>
           자막 글꼴
           <select
-            className={fieldClass}
+            className={`${fieldClass} h-10`}
             value={options.font}
             onChange={(event) =>
               onChange({ ...options, font: event.target.value as EditOptions['font'] })
@@ -39,7 +40,7 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
         <label className='text-xs text-muted'>
           자막 크기
           <select
-            className={fieldClass}
+            className={`${fieldClass} h-10`}
             value={options.size}
             onChange={(event) => onChange({ ...options, size: Number(event.target.value) })}
           >
@@ -100,23 +101,23 @@ export default function EditSettings({ options, onChange }: EditSettingsProps) {
         </div>
       </fieldset>
       {options.template !== 'none' && (
-        <fieldset>
-          <legend className='text-xs text-muted'>영상 제목</legend>
-          {[0, 1].map((index) => (
-            <input
-              key={index}
-              aria-label={`영상 제목 ${index + 1}번째 줄`}
-              className={fieldClass}
-              placeholder={`${index + 1}번째 줄 (최대 20자)`}
-              value={options.titleLines[index]}
-              onChange={(event) => {
-                const titleLines: EditOptions['titleLines'] = [...options.titleLines];
-                titleLines[index] = Array.from(event.target.value).slice(0, 20).join('');
-                onChange({ ...options, titleLines });
-              }}
-            />
-          ))}
-        </fieldset>
+        <label className='text-xs text-muted'>
+          영상 제목
+          <textarea
+            rows={2}
+            className={`${fieldClass} resize-none py-2`}
+            placeholder='Enter로 줄바꿈'
+            aria-describedby='video-title-limit'
+            aria-invalid={!titleValid}
+            value={options.title}
+            onChange={(event) => onChange({ ...options, title: event.target.value })}
+          />
+          <span id='video-title-limit' className={titleValid ? 'text-muted' : 'text-error'}>
+            {titleValid
+              ? '최대 2줄 · 줄당 20자'
+              : '제목을 최대 2줄, 줄당 20자 이내로 수정해 주세요.'}
+          </span>
+        </label>
       )}
     </section>
   );

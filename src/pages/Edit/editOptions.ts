@@ -53,8 +53,14 @@ export type EditOptions = {
   bold: boolean;
   box: boolean;
   template: (typeof TEMPLATE_OPTIONS)[number]['value'];
-  titleLines: [string, string];
+  title: string;
 };
+
+export function isTitleValid({ template, title }: EditOptions) {
+  if (template === 'none') return true;
+  const lines = title.split('\n');
+  return lines.length <= 2 && lines.every((line) => Array.from(line.trim()).length <= 20);
+}
 
 export function toRenderOptions(options: EditOptions) {
   return {
@@ -66,6 +72,10 @@ export function toRenderOptions(options: EditOptions) {
     titleLines:
       options.template === 'none'
         ? []
-        : options.titleLines.map((line) => line.trim()).filter(Boolean),
+        : options.title
+            .split('\n')
+            .slice(0, 2)
+            .map((line) => line.trim())
+            .filter(Boolean),
   } satisfies Partial<RenderInput>;
 }

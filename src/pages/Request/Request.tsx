@@ -114,7 +114,7 @@ function Request() {
         return;
       }
       const segmentStore = useSegmentStore.getState();
-      segmentStore.setRecommendation(result);
+      segmentStore.setRecommendation(result, isDirectInput ? '' : selectedTopic?.title);
       segmentStore.selectAll();
       segmentStore.startEdit();
       navigate('/edit');

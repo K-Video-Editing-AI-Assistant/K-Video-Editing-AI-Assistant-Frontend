@@ -9,7 +9,7 @@ import GeneratingModal from '@/components/common/GeneratingModal';
 import ClipTimeline from './ClipTimeline';
 import EditPreview from './EditPreview';
 import EditSettings from './EditSettings';
-import { toRenderOptions, type EditOptions } from './editOptions';
+import { isTitleValid, toRenderOptions, type EditOptions } from './editOptions';
 import { toRenderSubtitles } from './renderSubtitles';
 import type { Subtitle } from '@/types/subtitle';
 import { useSubtitleStore } from '@/store/useSubtitleStore';
@@ -34,14 +34,16 @@ function Edit() {
   const [subtitleEdits, setSubtitleEdits] = useState<Record<string, string>>({});
   const [subtitleError, setSubtitleError] = useState('');
   const [subtitleAttempt, setSubtitleAttempt] = useState(0);
-  const [options, setOptions] = useState<EditOptions>({
-    font: 'black_han_sans',
+  const recommendedTitle = useSegmentStore((state) => state.recommendedTitle);
+  const [options, setOptions] = useState<EditOptions>(() => ({
+    font: 'nanum_gothic',
     size: 24,
     bold: false,
-    box: true,
+    box: false,
     template: 'black',
-    titleLines: ['', ''],
-  });
+    title: recommendedTitle,
+  }));
+  const titleValid = isTitleValid(options);
   useEffect(() => {
     if (!videoId || savedSubtitles) return;
     const controller = new AbortController();
@@ -83,7 +85,8 @@ function Edit() {
   useEffect(() => () => controller.current?.abort(), []);
 
   const handleGenerate = async () => {
-    if (!videoId || !recommendation || pending.current || editIds.length === 0) return;
+    if (!videoId || !recommendation || pending.current || editIds.length === 0 || !titleValid)
+      return;
     const ordered = editIds.flatMap((id) => segments.filter((segment) => segment.id === id));
     const clips = toTimeRanges(ordered);
     const input: RenderInput = {
@@ -151,7 +154,10 @@ function Edit() {
         </Button>
       }
       rightAction={
-        <Button disabled={editSegments.length === 0 || isGenerating} onClick={handleGenerate}>
+        <Button
+          disabled={editSegments.length === 0 || isGenerating || !titleValid}
+          onClick={handleGenerate}
+        >
           영상 만들기
         </Button>
       }
@@ -209,7 +215,7 @@ function Edit() {
             onReorder={reorderInEdit}
           />
         </div>
-        <EditSettings options={options} onChange={setOptions} />
+        <EditSettings options={options} titleValid={titleValid} onChange={setOptions} />
       </fieldset>
       {isGenerating && (
         <GeneratingModal

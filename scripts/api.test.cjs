@@ -231,7 +231,7 @@ test('final render sends independent subtitle settings and titles only for short
     bold: true,
     box: true,
     template: 'navy',
-    titleLines: [' 첫 줄 ', '두 번째 줄'],
+    title: ' 첫 줄 \n두 번째 줄',
   };
   const base = { recommendationId: 'rec-1', clips: [{ startSeconds: 0, endSeconds: 3 }] };
   api.defaults.adapter = async (config) => {
@@ -250,9 +250,7 @@ test('final render sends independent subtitle settings and titles only for short
   const landscape = toRenderOptions({ ...options, template: 'none' });
   assert.equal(landscape.shortsTemplate, null);
   assert.deepEqual(landscape.titleLines, []);
-  assert.deepEqual(toRenderOptions({ ...options, titleLines: ['  ', '제목'] }).titleLines, [
-    '제목',
-  ]);
+  assert.deepEqual(toRenderOptions({ ...options, title: '  \n제목' }).titleLines, ['제목']);
 });
 test('playback and download resolve to API origin and preserve existing query', () => {
   assert.equal(renderFileUrl('/api/file'), `${API_BASE_URL}/api/file`);
