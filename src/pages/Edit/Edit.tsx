@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import GeneratingModal from '@/components/common/GeneratingModal';
 import ClipTimeline from './ClipTimeline';
-import EditPreview from './EditPreview';
+import EditPreview, { type EditPreviewControls } from './EditPreview';
 import EditSettings from './EditSettings';
 import {
   formatRecommendedTitle,
@@ -31,8 +31,12 @@ function Edit() {
   const file = useUploadStore((state) => state.file);
   const segments = useSegmentStore((state) => state.segments);
   const editIds = useSegmentStore((state) => state.editIds);
+  const editSegments = useMemo(
+    () => editIds.flatMap((id) => segments.filter((segment) => segment.id === id)),
+    [editIds, segments],
+  );
   const reorderInEdit = useSegmentStore((state) => state.reorderInEdit);
-  // The segment the user clicked in the list (null = none clicked yet)
+  const previewRef = useRef<EditPreviewControls>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const videoId = useUploadStore((state) => state.videoId);
@@ -140,8 +144,7 @@ function Edit() {
   const handleGenerate = async () => {
     if (!videoId || !recommendation || pending.current || editIds.length === 0 || !titleValid)
       return;
-    const ordered = editIds.flatMap((id) => segments.filter((segment) => segment.id === id));
-    const clips = toTimeRanges(ordered);
+    const clips = toTimeRanges(editSegments);
     const input: RenderInput = {
       recommendationId: recommendation.recommendationId,
       topicId: selectedTopicId,
@@ -168,7 +171,7 @@ function Edit() {
         if (status.state === 'failed') pendingJob.current = null;
       });
       if (!job.resultRef) throw new Error('생성 결과 식별자가 없어요.');
-      useRenderStore.getState().setRendered(videoId, job.resultRef, ordered.length);
+      useRenderStore.getState().setRendered(videoId, job.resultRef, editSegments.length);
       pendingJob.current = null;
       navigate('/download');
     } catch (cause) {
@@ -187,10 +190,7 @@ function Edit() {
   if (!recommendation || recommendation.videoId !== videoId)
     return <Navigate to='/request' replace />;
 
-  // The segments in merge order (editIds holds only the ids)
-  const editSegments = editIds.flatMap((id) => segments.filter((segment) => segment.id === id));
-  // The segment shown in the player. Falls back to the first one if none is clicked or it was deleted.
-  const activeSegment = editSegments.find((segment) => segment.id === activeId) ?? editSegments[0];
+  const previewOrder = JSON.stringify(editSegments.map(({ id, start, end }) => [id, start, end]));
 
   const totalSeconds = editSegments.reduce(
     (sum, segment) => sum + (segment.end - segment.start),
@@ -229,11 +229,13 @@ function Edit() {
         className='grid min-w-0 items-start gap-6 pb-10 lg:grid-cols-[minmax(0,560fr)_minmax(0,360fr)]'
       >
         <div className='min-w-0'>
-          {activeSegment ? (
+          {editSegments.length > 0 ? (
             <EditPreview
-              key={activeSegment.id}
+              key={previewOrder}
+              controlsRef={previewRef}
               file={file}
-              segment={activeSegment}
+              segments={editSegments}
+              onActiveSegmentChange={setActiveId}
               options={options}
               titleInput={titleInput}
               titleValid={titleValid}
@@ -274,9 +276,12 @@ function Edit() {
             <ClipTimeline
               file={file}
               segments={editSegments}
-              activeId={activeSegment?.id}
-              onSelect={setActiveId}
-              onReorder={reorderInEdit}
+              activeId={activeId ?? editSegments[0]?.id}
+              onSelect={(id) => previewRef.current?.seekToSegment(id)}
+              onReorder={(id, targetId) => {
+                setActiveId(null);
+                reorderInEdit(id, targetId);
+              }}
             />
           )}
         </div>

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Segment } from '@/types/segment';
 import type { Subtitle } from '@/types/subtitle';
 import { formatDuration } from '@/utils/formatDuration';
@@ -15,9 +15,15 @@ import {
 import { previewCaptions, readPreviewAudio } from './previewCaptions';
 import PreviewTitleEditor from './PreviewTitleEditor';
 
+export type EditPreviewControls = {
+  seekToSegment: (id: string) => void;
+};
+
 type EditPreviewProps = {
   file: File;
-  segment: Segment;
+  segments: Segment[];
+  controlsRef: RefObject<EditPreviewControls | null>;
+  onActiveSegmentChange: (id: string) => void;
   options: EditOptions;
   titleInput: RefObject<HTMLTextAreaElement | null>;
   titleValid: boolean;
@@ -29,7 +35,9 @@ type EditPreviewProps = {
 
 export default function EditPreview({
   file,
-  segment,
+  segments,
+  controlsRef,
+  onActiveSegmentChange,
   options,
   titleInput,
   titleValid,
@@ -39,12 +47,23 @@ export default function EditPreview({
   onEditSubtitle,
 }: EditPreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const { start: clipStart, end: clipEnd } = segment;
-  const duration = clipEnd - clipStart;
-  const [time, setTime] = useState(clipStart);
+  const clips = useMemo(() => {
+    let offset = 0;
+    return segments.map((segment) => {
+      const clip = { segment, offset };
+      offset += segment.end - segment.start;
+      return clip;
+    });
+  }, [segments]);
+  const clipIndexRef = useRef(0);
+  const [position, setPosition] = useState({ index: 0, time: segments[0].start });
+  const { segment, offset } = clips[position.index];
+  const { time } = position;
+  const lastClip = clips[clips.length - 1];
+  const duration = lastClip.offset + (lastClip.segment.end - lastClip.segment.start);
+  const elapsed = offset + Math.max(0, Math.min(segment.end - segment.start, time - segment.start));
   const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const elapsed = Math.max(0, Math.min(duration, time - clipStart));
   const [editingSubtitleId, setEditingSubtitleId] = useState<string>();
   const [isTitleEditing, setIsTitleEditing] = useState(false);
   const openTitleEditor = () => {
@@ -94,20 +113,34 @@ export default function EditPreview({
     const video = videoRef.current;
     if (!video) return;
     const url = URL.createObjectURL(file);
-    video.src = `${url}#t=${clipStart},${clipEnd}`;
+    video.src = url;
     return () => URL.revokeObjectURL(url);
-  }, [file, clipStart, clipEnd]);
+  }, [file]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     let frame = 0;
-    const syncTime = () => {
-      if (video.currentTime >= clipEnd) {
+    const syncTime = (ended = false) => {
+      if (video.seeking || (video.paused && !ended)) return;
+      const index = clipIndexRef.current;
+      const { segment } = clips[index];
+      if (video.currentTime >= segment.end || ended) {
+        const next = clips[index + 1]?.segment;
+        if (next) {
+          clipIndexRef.current = index + 1;
+          video.currentTime = next.start;
+          setPosition({ index: index + 1, time: next.start });
+          onActiveSegmentChange(next.id);
+          if (ended) void video.play().catch(() => setIsPlaying(false));
+          return;
+        }
         video.pause();
-        if (video.currentTime > clipEnd) video.currentTime = clipEnd;
+        if (video.currentTime > segment.end) video.currentTime = segment.end;
+        setPosition({ index, time: segment.end });
+        return;
       }
-      setTime(Math.max(clipStart, Math.min(clipEnd, video.currentTime)));
+      setPosition({ index, time: Math.max(segment.start, video.currentTime) });
     };
     const update = () => {
       syncTime();
@@ -118,24 +151,41 @@ export default function EditPreview({
       stop();
       update();
     };
+    const onTimeUpdate = () => syncTime();
+    const onEnded = () => syncTime(true);
     video.addEventListener('play', start);
     video.addEventListener('pause', stop);
-    video.addEventListener('timeupdate', syncTime);
+    video.addEventListener('timeupdate', onTimeUpdate);
+    video.addEventListener('ended', onEnded);
     return () => {
       stop();
       video.removeEventListener('play', start);
       video.removeEventListener('pause', stop);
-      video.removeEventListener('timeupdate', syncTime);
+      video.removeEventListener('timeupdate', onTimeUpdate);
+      video.removeEventListener('ended', onEnded);
     };
-  }, [clipStart, clipEnd]);
+  }, [clips, onActiveSegmentChange]);
 
   const seek = (offset: number) => {
     const video = videoRef.current;
     if (!video || !isReady) return;
-    const target = Math.max(clipStart, Math.min(clipEnd, clipStart + offset));
+    const nextIndex = clips.findIndex((clip) => clip.offset > offset);
+    const index = nextIndex === -1 ? clips.length - 1 : nextIndex - 1;
+    const clip = clips[index];
+    const target = Math.min(clip.segment.end, clip.segment.start + (offset - clip.offset));
+    clipIndexRef.current = index;
     video.currentTime = target;
-    setTime(target);
+    setEditingSubtitleId(undefined);
+    setPosition({ index, time: target });
+    onActiveSegmentChange(clip.segment.id);
   };
+
+  useImperativeHandle(controlsRef, () => ({
+    seekToSegment(id) {
+      const clip = clips.find(({ segment }) => segment.id === id);
+      if (clip) seek(clip.offset);
+    },
+  }));
 
   const togglePlayback = () => {
     const video = videoRef.current;
@@ -144,7 +194,7 @@ export default function EditPreview({
       video.pause();
       return;
     }
-    if (video.currentTime < clipStart || video.currentTime >= clipEnd) seek(0);
+    if (position.index === clips.length - 1 && time >= segment.end) seek(0);
     void video.play().catch(() => setIsPlaying(false));
   };
 
@@ -235,8 +285,10 @@ export default function EditPreview({
             className='absolute inset-0 h-full w-full object-contain'
             onLoadedMetadata={(event) => {
               const video = event.currentTarget;
-              video.currentTime = clipStart;
-              setTime(clipStart);
+              clipIndexRef.current = 0;
+              video.currentTime = segments[0].start;
+              setPosition({ index: 0, time: segments[0].start });
+              onActiveSegmentChange(segments[0].id);
               setIsReady(true);
             }}
             onEmptied={() => setIsReady(false)}
