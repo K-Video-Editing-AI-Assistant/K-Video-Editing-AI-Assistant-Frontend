@@ -113,15 +113,16 @@ export function previewTitleLines({ title, titleColors }: EditOptions, editing =
 }
 
 const TITLE_LINE_LIMIT = 20;
+const RECOMMENDED_TITLE_WRAP_TARGET = 13;
 
 export function formatRecommendedTitle(title: string) {
   const characters = Array.from(title.trim().replace(/\s+/g, ' '));
-  if (characters.length < 2) return characters.join('');
+  if (characters.length <= RECOMMENDED_TITLE_WRAP_TARGET) return characters.join('');
 
   const midpoint = Math.floor(characters.length / 2);
-  const earliest = Math.max(1, characters.length - TITLE_LINE_LIMIT - 1);
-  const latest = Math.min(TITLE_LINE_LIMIT, characters.length - 1);
-  let splitAt = Math.min(midpoint, latest);
+  const earliest = Math.max(1, characters.length - RECOMMENDED_TITLE_WRAP_TARGET);
+  const latest = Math.min(RECOMMENDED_TITLE_WRAP_TARGET, characters.length - 1);
+  let splitAt = earliest <= latest ? Math.max(earliest, Math.min(midpoint, latest)) : latest;
   let nearestSpace = Number.POSITIVE_INFINITY;
 
   for (let index = earliest; index <= latest; index += 1) {
@@ -133,14 +134,7 @@ export function formatRecommendedTitle(title: string) {
   }
 
   const firstLine = characters.slice(0, splitAt).join('').trimEnd();
-  const rest = Array.from(characters.slice(splitAt).join('').trimStart());
-  const secondLine =
-    rest.length > TITLE_LINE_LIMIT
-      ? `${rest
-          .slice(0, TITLE_LINE_LIMIT - 1)
-          .join('')
-          .trimEnd()}…`
-      : rest.join('');
+  const secondLine = characters.slice(splitAt).join('').trimStart();
   return `${firstLine}\n${secondLine}`;
 }
 
