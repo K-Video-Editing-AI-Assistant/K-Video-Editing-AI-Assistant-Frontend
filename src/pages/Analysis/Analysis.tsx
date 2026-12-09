@@ -118,13 +118,15 @@ function Analysis() {
   const analysisFailed = Boolean(error) || job?.state === 'failed';
   const showProgress = uploadError === null && !analysisFailed && job?.state !== 'succeeded';
   const status = analysisStatus(job);
+  const uploadWeight = 30;
   const progressLabel = uploading
-    ? uploadProgress === undefined
-      ? '업로드 중'
-      : uploadProgress === 100
-        ? '서버 응답을 기다리는 중'
-        : `업로드 중 ${uploadProgress}%`
+    ? uploadProgress === 100
+      ? '서버 응답을 기다리는 중'
+      : '업로드 중'
     : status.label;
+  const progress = uploading
+    ? Math.floor(((uploadProgress ?? 0) * uploadWeight) / 100)
+    : uploadWeight + Math.floor(((job?.progress ?? 0) * (100 - uploadWeight)) / 100);
   const title =
     uploadError !== null
       ? '영상을 준비하지 못했어요'
@@ -172,7 +174,7 @@ function Analysis() {
               className='absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/65 px-4 text-center text-white'
             >
               <LoadingSpinner />
-              <p className='text-lg font-bold tabular-nums sm:text-xl'>{progressLabel}</p>
+              <p className='text-lg font-bold tabular-nums sm:text-xl'>{progressLabel} {progress}%</p>
             </div>
           )}
           {duration !== null && (
