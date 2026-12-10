@@ -7,7 +7,7 @@ import { createRender, toTimeRanges, type RenderInput } from '@/api/renders';
 import { useRenderStore } from '@/store/useRenderStore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import GeneratingModal from '@/components/common/GeneratingModal';
+import VideoJobLoading from '@/components/common/VideoJobLoading';
 import ClipTimeline from './ClipTimeline';
 import EditPreview, { type EditPreviewControls } from './EditPreview';
 import EditSettings from './EditSettings';
@@ -134,7 +134,6 @@ function Edit() {
     enabled: Boolean(videoId && recommendation?.videoId === videoId && selectedTopicId),
   });
   const [isGenerating, setIsGenerating] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const controller = useRef<AbortController | null>(null);
   const pending = useRef(false);
@@ -157,7 +156,6 @@ function Edit() {
     const signature = JSON.stringify(input);
     pending.current = true;
     setIsGenerating(true);
-    setProgress(0);
     setError('');
     controller.current = new AbortController();
     const signal = controller.current.signal;
@@ -167,7 +165,6 @@ function Edit() {
         pendingJob.current = { signature, jobId: accepted.jobId };
       }
       const job = await waitForJob(pendingJob.current.jobId, signal, (status) => {
-        setProgress(status.progress);
         if (status.state === 'failed') pendingJob.current = null;
       });
       if (!job.resultRef) throw new Error('생성 결과 식별자가 없어요.');
@@ -192,119 +189,113 @@ function Edit() {
 
   const previewOrder = JSON.stringify(editSegments.map(({ id, start, end }) => [id, start, end]));
 
-  const totalSeconds = editSegments.reduce(
-    (sum, segment) => sum + (segment.end - segment.start),
-    0,
-  );
-  const resultName = `${file.name.replace(/\.[^.]+$/, '')}_편집본.mp4`;
-
   return (
-    <StepLayout
-      currentStep={4}
-      title='합치기 전에 확인하세요'
-      leftAction={
-        <Button variant='secondary' disabled={isGenerating} onClick={() => navigate('/request')}>
-          구간 다시 선택
-        </Button>
-      }
-      rightAction={
-        <Button
-          disabled={editSegments.length === 0 || isGenerating || !titleValid}
-          onClick={handleGenerate}
+    <>
+      {isGenerating && <VideoJobLoading step={4} title='편집한 영상을 만들고 있어요' />}
+      <div hidden={isGenerating}>
+        <StepLayout
+          currentStep={4}
+          title='합치기 전에 확인하세요'
+          leftAction={
+            <Button
+              variant='secondary'
+              disabled={isGenerating}
+              onClick={() => navigate('/request')}
+            >
+              구간 다시 선택
+            </Button>
+          }
+          rightAction={
+            <Button
+              disabled={editSegments.length === 0 || isGenerating || !titleValid}
+              onClick={handleGenerate}
+            >
+              영상 만들기
+            </Button>
+          }
         >
-          영상 만들기
-        </Button>
-      }
-    >
-      {error && (
-        <p
-          role='alert'
-          className='mb-4 rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
-        >
-          {error}
-        </p>
-      )}
-      <fieldset
-        disabled={isGenerating}
-        className='grid min-w-0 items-start gap-6 pb-10 lg:grid-cols-[minmax(0,560fr)_minmax(0,360fr)]'
-      >
-        <div className='min-w-0'>
-          {editSegments.length > 0 ? (
-            <EditPreview
-              key={previewOrder}
-              controlsRef={previewRef}
-              file={file}
-              segments={editSegments}
-              onActiveSegmentChange={setActiveId}
-              options={options}
-              titleInput={titleInput}
-              titleValid={titleValid}
-              onChangeOptions={setOptions}
-              subtitles={subtitles}
-              highlightWords={highlightWords}
-              onEditSubtitle={(id, text) => setSubtitleEdits((edits) => ({ ...edits, [id]: text }))}
-            />
-          ) : (
-            <p className='rounded-[20px] border border-divider bg-surface p-8 text-center text-muted'>
-              합칠 구간이 없어요. 구간을 다시 선택해 주세요.
-            </p>
-          )}
-          {colorNotice && (
-            <p role='status' className='mt-2 text-sm text-muted'>
-              {colorNotice}
-            </p>
-          )}
-          {subtitleError && (
+          {error && (
             <p
               role='alert'
-              className='mt-4 rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
+              className='mb-4 rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
             >
-              {subtitleError}{' '}
-              <button
-                type='button'
-                className='underline'
-                onClick={() => {
-                  setSubtitleError('');
-                  setSubtitleAttempt((attempt) => attempt + 1);
-                }}
-              >
-                자막 다시 불러오기
-              </button>
+              {error}
             </p>
           )}
-          {editSegments.length > 1 && (
-            <ClipTimeline
-              file={file}
-              segments={editSegments}
-              activeId={activeId ?? editSegments[0]?.id}
-              onSelect={(id) => previewRef.current?.seekToSegment(id)}
-              onReorder={(id, targetId) => {
-                setActiveId(null);
-                reorderInEdit(id, targetId);
-              }}
+          <fieldset
+            disabled={isGenerating}
+            className='grid min-w-0 items-start gap-6 pb-10 lg:grid-cols-[minmax(0,560fr)_minmax(0,360fr)]'
+          >
+            <div className='min-w-0'>
+              {editSegments.length > 0 ? (
+                <EditPreview
+                  key={previewOrder}
+                  controlsRef={previewRef}
+                  file={file}
+                  segments={editSegments}
+                  onActiveSegmentChange={setActiveId}
+                  options={options}
+                  titleInput={titleInput}
+                  titleValid={titleValid}
+                  onChangeOptions={setOptions}
+                  subtitles={subtitles}
+                  highlightWords={highlightWords}
+                  onEditSubtitle={(id, text) =>
+                    setSubtitleEdits((edits) => ({ ...edits, [id]: text }))
+                  }
+                />
+              ) : (
+                <p className='rounded-[20px] border border-divider bg-surface p-8 text-center text-muted'>
+                  합칠 구간이 없어요. 구간을 다시 선택해 주세요.
+                </p>
+              )}
+              {colorNotice && (
+                <p role='status' className='mt-2 text-sm text-muted'>
+                  {colorNotice}
+                </p>
+              )}
+              {subtitleError && (
+                <p
+                  role='alert'
+                  className='mt-4 rounded-xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error'
+                >
+                  {subtitleError}{' '}
+                  <button
+                    type='button'
+                    className='underline'
+                    onClick={() => {
+                      setSubtitleError('');
+                      setSubtitleAttempt((attempt) => attempt + 1);
+                    }}
+                  >
+                    자막 다시 불러오기
+                  </button>
+                </p>
+              )}
+              {editSegments.length > 1 && (
+                <ClipTimeline
+                  file={file}
+                  segments={editSegments}
+                  activeId={activeId ?? editSegments[0]?.id}
+                  onSelect={(id) => previewRef.current?.seekToSegment(id)}
+                  onReorder={(id, targetId) => {
+                    setActiveId(null);
+                    reorderInEdit(id, targetId);
+                  }}
+                />
+              )}
+            </div>
+            <EditSettings
+              options={options}
+              titleColor={titleColor}
+              onPickTitleColor={openTitleColorPicker}
+              onTitleColorChange={applyColor}
+              onChange={setOptions}
             />
-          )}
-        </div>
-        <EditSettings
-          options={options}
-          titleColor={titleColor}
-          onPickTitleColor={openTitleColorPicker}
-          onTitleColorChange={applyColor}
-          onChange={setOptions}
-        />
-      </fieldset>
-      {isGenerating && (
-        <GeneratingModal
-          fileName={resultName}
-          segmentCount={editSegments.length}
-          totalSeconds={totalSeconds}
-          progress={progress}
-          onClose={() => {
-            /* 서버 작업은 취소 API가 없어 완료까지 기다립니다. */
-          }}
-        />
-      )}
-    </StepLayout>
+          </fieldset>
+        </StepLayout>
+      </div>
+    </>
   );
 }
 

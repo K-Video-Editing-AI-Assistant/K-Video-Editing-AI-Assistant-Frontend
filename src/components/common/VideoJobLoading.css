@@ -1,0 +1,96 @@
+.loading-cat {
+  position: relative;
+  width: 100px;
+  height: 112px;
+  color: #ffcf49;
+  animation: cat-hop 650ms ease-in-out infinite;
+}
+
+.loading-cat-hood {
+  position: absolute;
+  inset: 11px 0 12px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  border-radius: 43% 43% 40% 40%;
+  background: currentColor;
+}
+
+.loading-cat-ear,
+.loading-cat-foot {
+  position: absolute;
+  background: currentColor;
+}
+
+.loading-cat-ear {
+  top: 4px;
+  width: 28px;
+  height: 34px;
+  border-radius: 6px 16px 10px;
+}
+
+.loading-cat-ear-left {
+  left: 10px;
+  transform: rotate(-18deg);
+}
+
+.loading-cat-ear-right {
+  right: 10px;
+  transform: scaleX(-1) rotate(-18deg);
+}
+
+.loading-cat-play {
+  border-block: 8px solid transparent;
+  border-left: 13px solid #33220e;
+}
+
+.loading-cat-face {
+  width: 72px;
+  border-radius: 36px;
+  background: #fff1c9;
+  color: #33220e;
+  text-align: center;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 39px;
+}
+
+.loading-cat-foot {
+  bottom: 4px;
+  width: 25px;
+  height: 14px;
+  border-radius: 14px;
+  animation: cat-step 650ms ease-in-out infinite alternate;
+}
+
+.loading-cat-foot-left {
+  left: 21px;
+}
+
+.loading-cat-foot-right {
+  right: 21px;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes cat-hop {
+  50% {
+    transform: translateY(-15px);
+  }
+}
+
+@keyframes cat-step {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-cat,
+  .loading-cat-foot {
+    animation: none;
+  }
+}

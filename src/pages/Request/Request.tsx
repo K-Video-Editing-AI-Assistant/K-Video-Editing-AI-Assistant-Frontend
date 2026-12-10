@@ -8,8 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import StepLayout from '@/components/layouts/StepLayout';
 import Button from '@/components/ui/Button';
-import LoadingSpinner from '@/components/ui/LoadingSpinner';
-import VideoPreview from '@/components/common/VideoPreview';
+import VideoJobLoading from '@/components/common/VideoJobLoading';
 import clsx from 'clsx';
 import type { ButtonHTMLAttributes } from 'react';
 import { useUploadStore } from '@/store/useUploadStore';
@@ -135,19 +134,7 @@ function Request() {
   if (!prepared) return <Navigate to='/analysis' replace />;
 
   if (isGenerating) {
-    return (
-      <StepLayout currentStep={3} title='영상에서 어떤 부분을 뽑을까요?' description=''>
-        <div className='relative mb-8 overflow-hidden rounded-[20px] border border-divider'>
-          <VideoPreview file={file} className='block aspect-video max-h-120 min-h-64 w-full' />
-          <div className='absolute inset-0 grid place-items-center bg-black/65 p-4'>
-            <div role='status' className='flex flex-col items-center gap-4 text-center'>
-              <LoadingSpinner />
-              <p className='text-lg font-bold text-white'>추천 구간을 찾고 있어요</p>
-            </div>
-          </div>
-        </div>
-      </StepLayout>
-    );
+    return <VideoJobLoading step={3} title='추천 구간을 찾고 있어요' />;
   }
 
   const canGenerate =
