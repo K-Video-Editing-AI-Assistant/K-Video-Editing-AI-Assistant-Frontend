@@ -1,7 +1,9 @@
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StepLayout from '@/components/layouts/StepLayout';
-import UploadDropzone from '@/components/common/UploadDropzone';
 import FileInfoCard from '@/components/common/FileInfoCard';
+import LeaveProjectModal from '@/components/common/LeaveProjectModal';
+import UploadDropzone from '@/components/common/UploadDropzone';
 import Button from '@/components/ui/Button';
 import { useVideoDuration } from '@/hooks/useVideoDuration';
 import { useUploadStore } from '@/store/useUploadStore';
@@ -16,30 +18,47 @@ function Upload() {
   const setFile = useUploadStore((state) => state.setFile);
   // Video length in seconds (null while loading)
   const duration = useVideoDuration(file);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  // Whether the "leave project" modal is open
+  const [isLeaveOpen, setIsLeaveOpen] = useState(false);
 
   return (
     <StepLayout
       currentStep={1}
       title='영상을 업로드하세요'
-      leftAction={<Button variant='secondary'>프로젝트 나가기</Button>}
       rightAction={
-        <Button disabled={file === null} onClick={() => navigate('/analysis')}>
-          영상 분석 시작
-        </Button>
+        <>
+          {!file && (
+            <p className='text-xs text-muted'>영상을 올리면 자막 추출을 시작할 수 있어요</p>
+          )}
+          <Button disabled={!file} onClick={() => navigate('/analysis')}>
+            자막 추출 시작
+          </Button>
+        </>
       }
     >
-      <div className='flex flex-col gap-6'>
-        <UploadDropzone hasFile={file !== null} onFileSelect={setFile} />
+      <div className='flex flex-col gap-4 pb-8'>
+        <UploadDropzone inputRef={fileInputRef} file={file} onFileSelect={setFile} />
         {file && (
           <FileInfoCard
             name={file.name}
             duration={duration === null ? '--:--' : formatDuration(duration)}
             size={formatFileSize(file.size)}
-            // Clearing the file brings back the empty upload state
-            onChangeFile={() => setFile(null)}
+            onChangeFile={() => fileInputRef.current?.click()}
           />
         )}
       </div>
+
+      {isLeaveOpen && (
+        <LeaveProjectModal
+          onCancel={() => setIsLeaveOpen(false)}
+          onConfirm={() => {
+            // TODO: decide where "leave" should go with the team. For now it clears the video.
+            setFile(null);
+            setIsLeaveOpen(false);
+          }}
+        />
+      )}
     </StepLayout>
   );
 }

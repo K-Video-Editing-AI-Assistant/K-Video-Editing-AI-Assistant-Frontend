@@ -15,12 +15,17 @@ export function useVideoDuration(file: File | null): number | null {
     const video = document.createElement('video');
     video.preload = 'metadata'; // Only load the info (like length), not the whole video
     video.onloadedmetadata = () => {
-      setResult({ file, seconds: video.duration });
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        setResult({ file, seconds: video.duration });
+      }
     };
     video.src = url;
 
     // Cleanup: runs before the next effect or when the page closes
     return () => {
+      video.onloadedmetadata = null;
+      video.removeAttribute('src');
+      video.load();
       URL.revokeObjectURL(url);
     };
   }, [file]);

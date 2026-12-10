@@ -21,7 +21,11 @@ function VideoPreview({ file, startAt = 0.1, className }: VideoPreviewProps) {
     video.src = `${url}#t=${startAt}`;
 
     // Cleanup: free the temporary address when the file changes or the page closes
-    return () => URL.revokeObjectURL(url);
+    return () => {
+      video.removeAttribute('src');
+      video.load();
+      URL.revokeObjectURL(url);
+    };
   }, [file, startAt]);
 
   return (

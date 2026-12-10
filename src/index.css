@@ -5,6 +5,8 @@
   /* Colors */
   --color-bg: #111111; /* App background */
   --color-surface: #1b1b1b; /* Cards and panels */
+  --color-sidebar: #161616;
+  --color-divider: #2a2a2a;
   --color-raised: #252525; /* Buttons and boxes */
   --color-line: #373737; /* Borders */
   --color-fg: #f8f8f8; /* Default text */
@@ -13,6 +15,7 @@
   --color-accent: #fee500; /* Yellow accent */
   --color-ink: #111111; /* Text on yellow buttons */
   --color-success: #a8d9af; /* Selected count, etc. */
+  --color-error: #ff8f8f; /* Error text and destructive buttons */
 
   /* Font */
   --font-sans: 'Noto Sans KR', sans-serif;

@@ -1,28 +1,33 @@
 import clsx from 'clsx';
 
 type StepProps = {
-  number: number; // 1 to 6
+  number: number; // 1 to 5
   label: string;
   status: 'done' | 'current' | 'upcoming';
 };
 
 function Step({ number, label, status }: StepProps) {
-  // Finished steps show a check mark, others show a two-digit number (01, 02, ...)
-  const prefix = status === 'done' ? '✓' : String(number).padStart(2, '0');
-
   return (
     <div
       // Tells screen readers which step is the current one
       aria-current={status === 'current' ? 'step' : undefined}
       className={clsx(
-        // 140px wide, 44px tall, content centered
-        'flex h-11 w-35 items-center justify-center gap-1.5 rounded-lg text-base',
-        status === 'done' && 'text-fg',
-        status === 'current' && 'bg-raised text-accent',
+        'flex h-11 items-center gap-3 rounded-[10px] border border-transparent px-3 text-sm whitespace-nowrap',
+        status === 'done' && 'text-muted',
+        status === 'current' && 'border-accent/35 bg-raised font-bold text-fg',
         status === 'upcoming' && 'text-subtle',
       )}
     >
-      <span>{prefix}</span>
+      <span
+        className={clsx(
+          'grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold',
+          status === 'done' && 'bg-raised text-accent',
+          status === 'current' && 'bg-accent text-ink',
+          status === 'upcoming' && 'border border-line',
+        )}
+      >
+        {status === 'done' ? '✓' : number}
+      </span>
       <span>{label}</span>
     </div>
   );
